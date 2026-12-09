@@ -1,0 +1,2 @@
+Django==5.2.20
+mysqlclient==2.3.2
