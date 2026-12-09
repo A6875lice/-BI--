@@ -16,18 +16,15 @@ Python 3.12, Django 5.2, MySQL 8.0, Bootstrap 5, Chart.js, openpyxl, python-docx
 analytics-dpo/
 ├── README.md            — этот файл
 ├── requirements.txt     — зависимости Python
-├── .env.example         — образец локальных настроек (сам .env в репозиторий не входит)
-├── .gitignore
 ├── docs/                — проектные документы: диаграммы AS IS/TO BE, ER, схема БД, Гант
 ├── data/                — schema.sql (структура БД), seed.sql (тестовые данные), дампы
-└── src/                 — исходный код
+└── src/                 — исходный код - структура пока предварительная
     ├── manage.py
     ├── config/          — настройки и корневые URL (settings.py, urls.py)
     ├── accounts/        — пользователи и роли
     ├── catalog/         — публичный ресурс: каталог программ
     ├── contracts/       — заказчики и договоры
     ├── training/        — потоки, слушатели, результаты обучения
-    ├── billing/         — счета и оплаты
     ├── bi/              — BI-модуль аналитической отчетности
     ├── core/            — общие страницы, справочники, журнал
     └── templates/       — базовые шаблоны (Bootstrap 5)
