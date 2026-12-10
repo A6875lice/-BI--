@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Главная — АИС «Аналитика ДПО»{% endblock %}
+{% block content %}
+<div class="p-5 mb-4 rounded-3 text-bg-light border">
+    <h1 class="display-6">Программы дополнительного образования для корпоративных заказчиков</h1>
+    <p class="lead mb-3">
+        Система формирования аналитической отчетности по программам дополнительного
+        профессионального образования: договоры, контингент слушателей, результаты
+        обучения и выполнение договорных обязательств — в едином контуре данных.
+    </p>
+    <a class="btn btn-primary btn-lg" href="#">Каталог программ</a>
+    <a class="btn btn-outline-primary btn-lg" href="#">Заявка на корпоративное обучение</a>
+</div>
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Для корпораций</h5>
+                <p class="card-text">Групповое обучение сотрудников по типовым программам и программам, разработанным под запрос организации.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Аналитическая отчетность</h5>
+                <p class="card-text">Дашборды «Выполнение договоров», «Контингент слушателей», «Результаты обучения», «Взаиморасчеты».</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
