@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ program.title }} — АИС «Аналитика ДПО»{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'program_list' %}">Каталог программ</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ program.code }}</li>
+{% endblock %}
+
+{% block content %}
+    <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">{{ program.title }}</h1>
+            <p class="text-muted small mb-0">{{ program.code }} · {{ program.category }} · {{ program.hours }} ч.</p>
+        </div>
+        <a class="btn btn-primary" href="{% url 'request' %}">Подать заявку</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h2 class="h6">Аннотация</h2>
+                    {{ program.description|default:"Описание заполняется в справочнике программ."|linebreaks }}
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h6">Учебный план</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <caption class="visually-hidden">Модули программы</caption>
+                            <thead class="table-light"><tr><th>№</th><th>Модуль</th><th>Часы</th><th>Содержание</th></tr></thead>
+                            <tbody>
+                            {% for m in modules %}
+                                <tr><td>{{ m.seq_num }}</td><td>{{ m.title }}</td><td>{{ m.hours }}</td>
+                                    <td class="small text-muted">{{ m.description|truncatechars:120 }}</td></tr>
+                            {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">
+                                    Модули добавятся после наполнения таблицы <code>modules</code></td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h6">Условия</h2>
+                    <dl class="row small mb-0">
+                        <dt class="col-7">Тариф на слушателя</dt><dd class="col-5">{{ program.tariff }} ₽</dd>
+                        <dt class="col-7">Объём</dt><dd class="col-5">{{ program.hours }} ч.</dd>
+                        <dt class="col-7">Статус</dt><dd class="col-5">{{ program.status.name }}</dd>
+                        <dt class="col-7">Формат</dt><dd class="col-5">дистанционный</dd>
+                        <dt class="col-7">Модулей</dt><dd class="col-5">{{ modules|length }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
