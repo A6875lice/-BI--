@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Каталог программ — АИС «Аналитика ДПО»{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Каталог программ</li>
+{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-3">Каталог программ дополнительного образования</h1>
+
+    <form class="row g-2 align-items-end bg-light border rounded p-3 mb-4" method="get">
+        <div class="col-md-4">
+            <label class="form-label small mb-1" for="category">Категория</label>
+            <select class="form-select form-select-sm" id="category" name="category">
+                <option value="">все категории</option>
+                {% for c in categories %}
+                    <option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small mb-1" for="q">Поиск по названию или шифру</label>
+            <input class="form-control form-control-sm" type="text" id="q" name="q" value="{{ query }}">
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-sm btn-primary" type="submit">Применить</button>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'program_list' %}">Сбросить</a>
+        </div>
+    </form>
+
+    <div class="row g-3">
+        {% for p in programs %}
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h2 class="h6">{{ p.title }}</h2>
+                        <p class="small text-muted mb-1">{{ p.code }} · {{ p.category }} · {{ p.hours }} ч.</p>
+                        <p class="small">{{ p.description|truncatechars:140 }}</p>
+                        <p class="mb-0"><span class="badge text-bg-light border">{{ p.status.name }}</span>
+                            <span class="ms-2">{{ p.tariff }} ₽</span></p>
+                        <a class="stretched-link small" href="{% url 'program_detail' p.pk %}">Подробнее →</a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <p class="text-muted">Программы появятся после наполнения справочника <code>programs</code>.</p>
+        {% endfor %}
+    </div>
+{% endblock %}
