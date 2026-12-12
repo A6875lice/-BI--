@@ -1,32 +1,89 @@
 {% extends "base.html" %}
+
 {% block title %}Главная — АИС «Аналитика ДПО»{% endblock %}
+
 {% block content %}
 <div class="p-5 mb-4 rounded-3 text-bg-light border">
     <h1 class="display-6">Программы дополнительного образования для корпоративных заказчиков</h1>
     <p class="lead mb-3">
-        Система формирования аналитической отчетности по программам дополнительного
-        профессионального образования: договоры, контингент слушателей, результаты
-        обучения и выполнение договорных обязательств — в едином контуре данных.
+        Система формирования аналитической отчётности по программам дополнительного
+        профессионального образования: контингент слушателей, этап обучения каждого
+        сотрудника, результаты аттестации, выданные документы о квалификации и нагрузка
+        преподавателей — в едином контуре данных.
     </p>
-    <a class="btn btn-primary btn-lg" href="#">Каталог программ</a>
-    <a class="btn btn-outline-primary btn-lg" href="#">Заявка на корпоративное обучение</a>
+    <a class="btn btn-primary btn-lg" href="{% url 'program_list' %}">Каталог программ</a>
+    <a class="btn btn-outline-primary btn-lg" href="{% url 'request' %}">Заявка на корпоративное обучение</a>
 </div>
-<div class="row g-3">
+
+<div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card h-100">
             <div class="card-body">
-                <h5 class="card-title">Для корпораций</h5>
-                <p class="card-text">Групповое обучение сотрудников по типовым программам и программам, разработанным под запрос организации.</p>
+                <h2 class="h6 card-title">Корпорации-заказчику</h2>
+                <p class="card-text small mb-2">Личный кабинет с ходом обучения своих сотрудников:
+                    на каком этапе кто находится, какие программы освоены, какие документы выданы.</p>
+                <ul class="small text-muted mb-0">
+                    <li>Р-С1 — ход обучения сотрудников</li>
+                    <li>Р-С2 — выданные документы</li>
+                    <li>Р-С3 — сводный отчёт по договору (.docx)</li>
+                </ul>
             </div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card h-100">
             <div class="card-body">
-                <h5 class="card-title">Аналитическая отчетность</h5>
-                <p class="card-text">Дашборды «Выполнение договоров», «Контингент слушателей», «Результаты обучения», «Взаиморасчеты».</p>
+                <h2 class="h6 card-title">Университету</h2>
+                <p class="card-text small mb-2">Сводные формы по договорам и контингенту вместо
+                    ручной сборки отчёта из реестра Excel, платформы и ведомостей.</p>
+                <ul class="small text-muted mb-0">
+                    <li>Р-М1 — этапы обучения и завершаемость</li>
+                    <li>Р-М2 — реестр выдаваемых документов</li>
+                    <li>Р-М3 — нагрузка преподавателей</li>
+                    <li>Р-М4, Р-М5 — ведомости и динамика наборов</li>
+                </ul>
             </div>
         </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 card-title">Слушателю и преподавателю</h2>
+                <p class="card-text small mb-2">Слушатель видит остаток программы и контрольные
+                    сроки; преподаватель вносит результаты в единую форму вместо личного журнала.</p>
+                <ul class="small text-muted mb-0">
+                    <li>Р-Л1 — мой прогресс</li>
+                    <li>Р-Л2 — мои результаты (справка .docx)</li>
+                    <li>Р-Л3 — мои документы</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="h5">Актуальные программы</h2>
+        <div class="list-group">
+            {% for p in programs %}
+                <a class="list-group-item list-group-item-action" href="{% url 'program_detail' p.pk %}">
+                    <span class="fw-semibold">{{ p.title }}</span>
+                    <span class="text-muted small"> · {{ p.code }} · {{ p.hours }} ч. · {{ p.tariff }} ₽</span>
+                </a>
+            {% empty %}
+                <p class="text-muted small mb-0">Справочник программ наполняется менеджером университета.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <h2 class="h5">Новости института</h2>
+        {% for item in news %}
+            <p class="mb-2"><a href="{% url 'news_detail' item.pk %}">{{ item.title }}</a>
+                <span class="text-muted small">— {{ item.published_at|date:"d.m.Y" }}</span></p>
+        {% empty %}
+            <p class="text-muted small">Публикации добавит администратор ресурса.</p>
+        {% endfor %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'news_list' %}">Все новости</a>
     </div>
 </div>
 {% endblock %}
