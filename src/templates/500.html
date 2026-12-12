@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Ошибка сервера — АИС «Аналитика ДПО»{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Ошибка сервера</li>
+{% endblock %}
+
+{% block content %}
+    <div class="text-center py-5">
+        <p class="display-4 text-warning mb-2">500</p>
+        <h1 class="h4">Внутренняя ошибка системы</h1>
+        <p class="text-muted">Повторите попытку позже; если ошибка повторяется — отправьте сообщение
+            через форму обратной связи.</p>
+        <a class="btn btn-primary" href="{% url 'home' %}">На главную</a>
+    </div>
+{% endblock %}
