@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Контакты — АИС «Аналитика ДПО»{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Контакты</li>
+{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-4">Контакты Института дополнительного образования</h1>
+    <div class="row g-4">
+        <div class="col-md-6">
+            <table class="table table-sm">
+                <caption class="visually-hidden">Реквизиты для связи</caption>
+                <tbody>
+                    <tr><th scope="row">Адрес</th><td>[указать адрес корпуса из раздела «Сведения»]</td></tr>
+                    <tr><th scope="row">Телефон</th><td>[указать]</td></tr>
+                    <tr><th scope="row">E-mail</th><td>[указать]</td></tr>
+                    <tr><th scope="row">Часы работы</th><td>пн–пт, 09:00–18:00</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="col-md-6">
+            <h2 class="h5">Как связаться по обучению</h2>
+            <p>По вопросам организации обучения сотрудников — форма заявки, по вопросам работы системы —
+                форма обратной связи.</p>
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-primary" href="{% url 'request' %}">Подать заявку</a>
+                <a class="btn btn-outline-secondary" href="{% url 'feedback' %}">Обратная связь</a>
+            </div>
+        </div>
+    </div>
+{% endblock %}
