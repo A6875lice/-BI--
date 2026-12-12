@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Заявка на обучение — АИС «Аналитика ДПО»{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'corporate' %}">Корпоративным заказчикам</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Заявка на обучение</li>
+{% endblock %}
+
+{% block content %}
+    <h1 class="h3">Заявка на корпоративное обучение</h1>
+    <p class="text-muted">Заполните данные организации и приложите список сотрудников файлом Excel —
+        менеджер рассчитает стоимость и подготовит договор.</p>
+    <form method="post" enctype="multipart/form-data" class="col-lg-7">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.name == "listeners_file" %}
+                    <div class="form-text">Шаблон столбцов: ФИО; дата рождения (ДД.ММ.ГГГГ); должность; e-mail; телефон.</div>
+                {% endif %}
+                {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Отправить заявку</button>
+    </form>
+{% endblock %}

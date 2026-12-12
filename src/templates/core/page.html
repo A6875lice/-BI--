@@ -1,0 +1,66 @@
+{% extends "partials/_cabinet.html" %}
+
+{% block cabinet %}
+    <div class="mb-2">
+        <span class="badge text-bg-light border">{{ spec.kind }}</span>
+        <span class="badge text-bg-light border">{{ section_name }}</span>
+        <code class="small text-muted ms-1">/{{ spec.path }}</code>
+    </div>
+
+    {% include "partials/_page_head.html" %}
+
+    {% if kpi %}{% include "partials/_kpi_cards.html" %}{% endif %}
+    {% if filters %}{% include "partials/_filters.html" %}{% endif %}
+    {% include "partials/_chart.html" %}
+
+    {% if spec.kind == "list" %}
+        <div class="mb-3">
+            <a class="btn btn-sm btn-primary" href="?create=1">Добавить запись</a>
+            <a class="btn btn-sm btn-outline-secondary" href="?export=xlsx">Выгрузить список</a>
+        </div>
+    {% endif %}
+
+    {% if spec.kind == "input" and extra == "upload" %}
+        <form class="border rounded p-3 bg-light" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="cohort">Поток</label>
+                    <select class="form-select" id="cohort" name="cohort">
+                        <option value="">выберите поток</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="file">Файл Excel со списком сотрудников</label>
+                    <input class="form-control" type="file" id="file" name="file" accept=".xlsx">
+                    <div class="form-text">{{ draft_note }}</div>
+                </div>
+            </div>
+            <button class="btn btn-primary mt-3" type="submit">Проверить и импортировать</button>
+        </form>
+    {% elif spec.kind == "input" and extra == "backup" %}
+        <form class="border rounded p-3 bg-light" method="post">
+            {% csrf_token %}
+            <button class="btn btn-primary" type="submit">Выгрузить дамп базы данных</button>
+            <div class="form-text">Файл сохраняется в каталог резервных копий; операция фиксируется в журнале действий.</div>
+        </form>
+    {% elif spec.kind == "input" %}
+        <div class="border rounded p-3 bg-light mb-3">
+            <p class="small mb-2">Форма ввода по колонкам: {{ columns|join:", " }}.</p>
+            <button class="btn btn-sm btn-primary" type="button">Сохранить</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button">Отменить</button>
+        </div>
+    {% endif %}
+
+    {% if spec.kind == "detail" and extra == "requisites" %}
+        <dl class="row small border rounded p-3 bg-light">
+            <dt class="col-sm-3">Наименование</dt><dd class="col-sm-9">—</dd>
+            <dt class="col-sm-3">ИНН / КПП</dt><dd class="col-sm-9">—</dd>
+            <dt class="col-sm-3">Контактное лицо</dt><dd class="col-sm-9">—</dd>
+            <dt class="col-sm-3">Договоров</dt><dd class="col-sm-9">—</dd>
+        </dl>
+    {% endif %}
+
+    {% if columns %}{% include "partials/_data_table.html" %}{% endif %}
+    {% if formats %}{% include "partials/_export_buttons.html" %}{% endif %}
+{% endblock %}

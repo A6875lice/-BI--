@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Вопросы и ответы — АИС «Аналитика ДПО»{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+    <li class="breadcrumb-item active" aria-current="page">FAQ</li>
+{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-4">Вопросы и ответы</h1>
+    <div class="accordion" id="faqAccordion">
+        {% for question, answer in questions %}
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#q{{ forloop.counter }}">
+                        {{ question }}
+                    </button>
+                </h2>
+                <div id="q{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}"
+                     data-bs-parent="#faqAccordion">
+                    <div class="accordion-body">{{ answer }}</div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}
