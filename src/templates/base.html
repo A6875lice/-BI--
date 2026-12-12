@@ -9,11 +9,14 @@
     <style>
         .breadcrumb-wrap { background: #f8f9fa; border-bottom: 1px solid #e9ecef; }
         main { min-height: 60vh; }
+        .cabinet-menu .nav-link { color: #212529; }
+        .cabinet-menu .nav-link.active { color: #0d6efd; }
+        table caption { caption-side: top; }
     </style>
 </head>
 <body class="d-flex flex-column min-vh-100">
 
-<!-- Верхнее меню -->
+<!-- Верхнее меню  -->
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
     <div class="container">
         <a class="navbar-brand" href="{% url 'home' %}">АИС «Аналитика ДПО»</a>
@@ -23,28 +26,39 @@
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Главная</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">О центре</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Программы</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Каталог программ</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Корпоративным заказчикам</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Новости</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">FAQ</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Контакты</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Обратная связь</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">О центре</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'program_list' %}">Каталог программ</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'corporate' %}">Корпоративным заказчикам</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'news_list' %}">Новости</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'faq' %}">FAQ</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'contacts' %}">Контакты</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'feedback' %}">Обратная связь</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'request' %}">Заявка на обучение</a></li>
             </ul>
             <ul class="navbar-nav">
                 {% if user.is_authenticated %}
-                    <li class="nav-item"><a class="nav-link" href="#">Личный кабинет</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#">Выход</a></li>
+                    {% if user.is_superuser %}
+                        <li class="nav-item"><a class="nav-link" href="/manager/admin/users/">Панель администратора</a></li>
+                    {% elif user.groups.all %}
+                        <li class="nav-item"><a class="nav-link" href="{{ cabinet_url }}">Личный кабинет</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Админка Django</a></li>
+                    <li class="nav-item">
+                        <form method="post" action="{% url 'logout' %}" class="d-inline">
+                            {% csrf_token %}
+                            <button class="btn btn-link nav-link" type="submit">Выход ({{ user.get_username }})</button>
+                        </form>
+                    </li>
                 {% else %}
-                    <li class="nav-item"><a class="nav-link" href="#">Вход</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Вход</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'register' %}">Регистрация</a></li>
                 {% endif %}
             </ul>
         </div>
     </div>
 </nav>
 
-<!-- Хлебные крошки -->
+<!-- Хлебные крошки  -->
 <div class="breadcrumb-wrap py-2">
     <div class="container">
         <nav aria-label="breadcrumb">
@@ -71,7 +85,7 @@
     {% block content %}{% endblock %}
 </main>
 
-<!-- Подвал  -->
+<!-- Подвал -->
 <footer class="bg-light border-top py-3 mt-auto">
     <div class="container text-center text-muted small">
         Гамова Анастасия Олеговна, ЧОУ ВО «Московский университет им. С.Ю. Витте», 2026<br>
@@ -80,5 +94,7 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>
+
