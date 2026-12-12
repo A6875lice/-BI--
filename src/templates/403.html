@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Доступ запрещён — АИС «Аналитика ДПО»{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Доступ запрещён</li>
+{% endblock %}
+
+{% block content %}
+    <div class="text-center py-5">
+        <p class="display-4 text-danger mb-2">403</p>
+        <h1 class="h4">Раздел недоступен для вашей роли</h1>
+        <p class="text-muted">{{ reason|default:"Экран относится к другому личному кабинету." }}</p>
+        <a class="btn btn-primary" href="{% url 'home' %}">На главную</a>
+        <a class="btn btn-outline-secondary" href="{{ cabinet_url }}">Мой кабинет</a>
+    </div>
+{% endblock %}
