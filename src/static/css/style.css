@@ -53,11 +53,17 @@ main { min-height: 60vh; }
     letter-spacing: .01em;
     color: #fff;
 }
+/* Меню: фиксированный одинаковый шаг между пунктами. Без white-space: nowrap
+   flex-элементы сжимаются до ширины самого длинного слова, подписи переносятся
+   («О центре» в две строки) и промежутки выглядят разными. */
+.site-nav .navbar-collapse { flex-wrap: wrap; row-gap: .15rem; }
+.site-nav .navbar-nav { flex-wrap: wrap; column-gap: 1.15rem; }
 .site-nav .nav-link {
     color: #cdd9e5;
-    font-size: .9rem;
-    padding: .35rem .7rem;
+    font-size: .88rem;
+    padding: .35rem .5rem;
     border-radius: 6px;
+    white-space: nowrap;
     transition: background-color .15s ease, color .15s ease;
 }
 .site-nav .nav-link:hover,
