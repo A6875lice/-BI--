@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} — АИС «Аналитика ДПО»{% endblock %}
+
+{% block breadcrumbs %}
+    {% for name, url in breadcrumbs %}
+        {% if forloop.last %}
+            <li class="breadcrumb-item active" aria-current="page">{{ name }}</li>
+        {% else %}
+            <li class="breadcrumb-item"><a href="{{ url }}">{{ name }}</a></li>
+        {% endif %}
+    {% endfor %}
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <aside class="col-lg-3">
+        {% include "partials/_sidebar.html" %}
+    </aside>
+    <div class="col-lg-9">
+        {% block cabinet %}{% endblock %}
+    </div>
+</div>
+{% endblock %}

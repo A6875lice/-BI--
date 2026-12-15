@@ -1,0 +1,10 @@
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2 page-head">
+    <div>
+        <h1 class="h4 mb-1">{{ page_title }}</h1>
+        {% if page_subtitle %}<p class="page-sub mb-0">{{ page_subtitle }}</p>{% endif %}
+    </div>
+    {% block head_actions %}{% endblock %}
+</div>
+{% if draft_note %}
+    <div class="alert alert-primary small py-2 mb-3">Черновик экрана: {{ draft_note }}</div>
+{% endif %}

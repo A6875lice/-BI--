@@ -1,0 +1,9 @@
+<div class="d-flex flex-wrap gap-2 my-3">
+    {% if "docx" in formats %}
+        <a class="btn btn-sm btn-outline-primary" href="?export=docx">Выгрузить .docx</a>
+    {% endif %}
+    {% if "xlsx" in formats %}
+        <a class="btn btn-sm btn-outline-primary" href="?export=xlsx">Выгрузить .xlsx</a>
+    {% endif %}
+    <span class="small text-muted align-self-center">Выпуск формы фиксируется в журнале <code>report_log</code></span>
+</div>

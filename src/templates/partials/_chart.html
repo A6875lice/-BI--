@@ -1,0 +1,24 @@
+{% if chart %}
+<div class="card mb-4 chart-card">
+    <div class="card-body">
+        <h2 class="h6 mb-3">{{ chart.title }}</h2>
+        <canvas id="{{ chart.id }}" height="110" role="img" aria-label="{{ chart.title }}"></canvas>
+        <noscript>Диаграмма требует JavaScript; те же значения приведены в таблице ниже.</noscript>
+    </div>
+</div>
+<script>
+    (function () {
+        var el = document.getElementById("{{ chart.id }}");
+        if (!window.Chart || !el) { return; }
+        new Chart(el, {
+            type: "{{ chart.type }}",
+            data: {
+                labels: {{ chart.labels|safe }},
+                datasets: [{label: "{{ chart.title }}", data: {{ chart.values|safe }},
+                            backgroundColor: "{{ chart.color }}" }]
+            },
+            options: {plugins: {legend: {display: false}}, responsive: true, maintainAspectRatio: false}
+        });
+    })();
+</script>
+{% endif %}
