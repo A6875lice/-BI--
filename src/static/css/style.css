@@ -65,7 +65,7 @@ main { min-height: 60vh; }
     flex-direction: column;
     align-items: flex-end;
 }
-.site-nav .nav-auth .nav-link { text-align: right; }
+.site-nav .nav-auth .nav-link { text-align: right; color: #fff; }
 .site-nav .nav-link {
     color: #cdd9e5;
     font-size: .88rem;

@@ -54,6 +54,7 @@ class FeedbackMessage(models.Model):
 
     name = models.CharField("Имя", max_length=100)
     email = models.EmailField("E-mail")
+    phone = models.CharField("Номер телефона", max_length=20, blank=True)
     subject = models.CharField("Тема", max_length=150)
     message = models.TextField("Сообщение")
     created_at = models.DateTimeField("Получено", auto_now_add=True)
