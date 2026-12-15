@@ -1,0 +1,22 @@
+<form class="row g-2 align-items-end filter-bar p-3 mb-3" method="get">
+    {% for f in filters %}
+        <div class="col-6 col-md-3">
+            <label class="form-label small mb-1" for="id_{{ f.name }}">{{ f.label }}</label>
+            {% if f.type == "select" %}
+                <select class="form-select form-select-sm" id="id_{{ f.name }}" name="{{ f.name }}">
+                    <option value="">{{ f.placeholder|default:"все" }}</option>
+                    {% for opt in f.options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+                </select>
+            {% elif f.type == "date" %}
+                <input class="form-control form-control-sm" type="date" id="id_{{ f.name }}" name="{{ f.name }}">
+            {% else %}
+                <input class="form-control form-control-sm" type="text" id="id_{{ f.name }}" name="{{ f.name }}"
+                       placeholder="{{ f.placeholder|default:'' }}">
+            {% endif %}
+        </div>
+    {% endfor %}
+    <div class="col-12 col-md-auto">
+        <button class="btn btn-sm btn-primary" type="submit">Применить</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ request.path }}">Сбросить</a>
+    </div>
+</form>
