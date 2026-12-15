@@ -1,0 +1,13 @@
+<div class="row g-3 mb-4">
+    {% for k in kpi %}
+        <div class="col-6 col-lg-3">
+            <div class="card kpi-card h-100">
+                <div class="card-body py-3">
+                    <div class="kpi-label">{{ k.label }}</div>
+                    <div class="kpi-value">{{ k.value|default:"—" }}</div>
+                    {% if k.note %}<div class="kpi-note">{{ k.note }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>

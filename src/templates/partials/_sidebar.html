@@ -1,0 +1,10 @@
+<nav class="nav flex-column cabinet-menu p-3">
+    <h2 class="h6">{{ section_name }}</h2>
+    {% for url, name in menu %}
+        {% if request.path == url %}
+            <a class="nav-link active" href="{{ url }}" aria-current="page">{{ name }}</a>
+        {% else %}
+            <a class="nav-link" href="{{ url }}">{{ name }}</a>
+        {% endif %}
+    {% endfor %}
+</nav>

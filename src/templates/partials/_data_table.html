@@ -1,0 +1,24 @@
+<div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+        <caption class="visually-hidden">{{ page_title }}</caption>
+        <thead class="table-light">
+            <tr>
+                {% for c in columns %}<th scope="col">{{ c }}</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+            {% empty %}
+                <tr>
+                    <td class="text-center text-muted py-4" colspan="{{ columns|length }}">
+                        Нет данных: экран подготовлен, наполнение выполняется из таблиц
+                        <code>{{ data_source }}</code>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<p class="small text-muted">Источник показателей: <code class="code-source">{{ data_source }}</code>.
+   Строк в выборке: {{ rows|length }}.</p>
