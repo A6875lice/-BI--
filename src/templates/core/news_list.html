@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Новости — АИС «Аналитика ДПО»{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Новости</li>
+{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-4">Новости института</h1>
+    {% for item in news %}
+        <article class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5"><a href="{% url 'news_detail' item.pk %}" class="text-decoration-none">{{ item.title }}</a></h2>
+                <p class="text-muted small mb-1">{{ item.published_at|date:"d.m.Y" }}</p>
+                <p class="mb-0">{{ item.short_description|default:item.body|truncatechars:200 }}</p>
+            </div>
+        </article>
+    {% empty %}
+        <p class="text-muted">Публикации добавит администратор ресурса в разделе «Контент публичного сайта».</p>
+    {% endfor %}
+{% endblock %}
