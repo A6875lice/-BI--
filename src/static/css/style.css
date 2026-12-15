@@ -1,0 +1,290 @@
+/* АИС «Аналитика ДПО» — тема оформления.
+   Серо-голубая палитра, сверх нейтральная типографика, плоские поверхности.
+   Подключается после Bootstrap 5 и переопределяет его акцентные цвета
+   без пересборки фреймворка. */
+
+:root {
+    --ink: #1f2933;          /* основной текст */
+    --ink-soft: #3e4c59;     /* вторичный текст */
+    --muted: #6b7a8c;        /* подписи, колонки таблицы заголовков */
+    --line: #dde4ec;         /* hairline-рамки */
+    --line-strong: #c7d2de;
+    --bg: #f1f4f8;           /* фон страницы */
+    --panel: #ffffff;        /* поверхности карточек */
+    --panel-alt: #f6f8fb;    /* чередование строк, панели фильтров */
+
+    --steel: #3d5a73;        /* основной акцент (кнопки, ссылки) */
+    --steel-dark: #2c4257;   /* шапка, наведение */
+    --steel-soft: #e6edf4;   /* подложки, активные элементы */
+    --steel-mist: #f2f6fa;
+
+    --ok: #4a7c59;
+    --warn: #a8792f;
+    --bad: #a8493c;
+
+    --radius: 10px;
+    --shadow: 0 1px 2px rgba(31, 41, 51, .05);
+    --shadow-hover: 0 6px 18px rgba(44, 66, 87, .10);
+}
+
+/* ---------------------------------------------------------------- фон и текст */
+
+body {
+    background: var(--bg);
+    color: var(--ink);
+    font-size: .95rem;
+}
+
+h1, h2, h3, h4, h5, h6 { color: var(--ink); font-weight: 600; letter-spacing: -.01em; }
+a { color: var(--steel); text-decoration: none; }
+a:hover { color: var(--steel-dark); text-decoration: underline; }
+::selection { background: var(--steel-soft); }
+.text-muted { color: var(--muted) !important; }
+main { min-height: 60vh; }
+
+/* ---------------------------------------------------------------- шапка сайта */
+
+.site-nav {
+    background: var(--steel-dark);
+    border-bottom: 3px solid var(--steel);
+}
+.site-nav .navbar-brand {
+    font-weight: 600;
+    letter-spacing: .01em;
+    color: #fff;
+}
+.site-nav .nav-link {
+    color: #cdd9e5;
+    font-size: .9rem;
+    padding: .35rem .7rem;
+    border-radius: 6px;
+    transition: background-color .15s ease, color .15s ease;
+}
+.site-nav .nav-link:hover,
+.site-nav .nav-link:focus { color: #fff; background: rgba(255, 255, 255, .08); }
+.site-nav .navbar-toggler { border-color: rgba(255, 255, 255, .35); }
+
+/* --------------------------------------------------------------- хлебные крошки */
+
+.breadcrumb-wrap {
+    background: var(--steel-mist);
+    border-bottom: 1px solid var(--line);
+}
+.breadcrumb { font-size: .85rem; margin-bottom: 0; }
+.breadcrumb-item a { color: var(--muted); }
+.breadcrumb-item a:hover { color: var(--steel); }
+.breadcrumb-item.active { color: var(--ink-soft); }
+
+/* --------------------------------------------------------------------- карточки */
+
+.card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition: box-shadow .18s ease, transform .18s ease;
+}
+.card:hover { box-shadow: var(--shadow-hover); }
+.card-body { padding: 1.15rem 1.25rem; }
+.card-title, .card h2.h6, .card h5 {
+    color: var(--ink);
+    font-size: .95rem;
+    margin-bottom: .55rem;
+}
+
+.hero {
+    background: linear-gradient(180deg, var(--steel-mist), #fff);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+/* ---------------------------------------------------------------------- KPI-плитки */
+
+.kpi-card { border-top: 3px solid var(--steel); }
+.kpi-card .kpi-label {
+    color: var(--muted);
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+.kpi-card .kpi-value { font-size: 1.65rem; font-weight: 600; color: var(--ink); line-height: 1.2; }
+.kpi-card .kpi-note { color: var(--muted); font-size: .78rem; }
+
+/* ------------------------------------------------------------------------ таблицы */
+
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-striped-bg: var(--panel-alt);
+    --bs-table-hover-bg: var(--steel-mist);
+    color: var(--ink);
+    border-color: var(--line);
+    font-size: .9rem;
+}
+.table > :not(caption) > * > * { padding: .55rem .7rem; border-bottom-color: var(--line); }
+.table thead th, .table-light {
+    background: var(--steel-soft) !important;
+    color: var(--ink-soft);
+    font-size: .78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    border-bottom: 1px solid var(--line-strong);
+    white-space: nowrap;
+}
+.table-responsive { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.table-responsive > .table { margin-bottom: 0; }
+
+/* ---------------------------------------------------------------- боковое меню */
+
+.cabinet-menu {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+.cabinet-menu h2, .cabinet-menu h6 {
+    color: var(--muted);
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+.cabinet-menu .nav-link {
+    color: var(--ink-soft);
+    font-size: .88rem;
+    padding: .35rem .5rem;
+    border-left: 3px solid transparent;
+    border-radius: 0 6px 6px 0;
+}
+.cabinet-menu .nav-link:hover { background: var(--steel-mist); text-decoration: none; color: var(--steel-dark); }
+.cabinet-menu .nav-link.active {
+    background: var(--steel-soft);
+    border-left-color: var(--steel);
+    color: var(--steel-dark);
+    font-weight: 600;
+}
+
+/* --------------------------------------------------------------------- кнопки */
+
+.btn { border-radius: 7px; font-size: .88rem; }
+.btn-primary {
+    --bs-btn-bg: var(--steel);
+    --bs-btn-border-color: var(--steel);
+    --bs-btn-hover-bg: var(--steel-dark);
+    --bs-btn-hover-border-color: var(--steel-dark);
+    --bs-btn-active-bg: var(--steel-dark);
+    --bs-btn-active-border-color: var(--steel-dark);
+    --bs-btn-disabled-bg: var(--line-strong);
+    --bs-btn-disabled-border-color: var(--line-strong);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--steel);
+    --bs-btn-border-color: var(--line-strong);
+    --bs-btn-hover-bg: var(--steel);
+    --bs-btn-hover-border-color: var(--steel);
+    --bs-btn-active-bg: var(--steel-dark);
+}
+.btn-outline-secondary {
+    --bs-btn-color: var(--ink-soft);
+    --bs-btn-border-color: var(--line-strong);
+    --bs-btn-hover-bg: var(--steel-soft);
+    --bs-btn-hover-color: var(--steel-dark);
+    --bs-btn-hover-border-color: var(--line-strong);
+}
+.btn-link { --bs-btn-color: var(--steel); --bs-btn-hover-color: var(--steel-dark); }
+
+/* ------------------------------------------------------------------ формы и фильтры */
+
+.form-label, label { color: var(--ink-soft); font-size: .85rem; font-weight: 500; }
+.form-control, .form-select {
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    color: var(--ink);
+    background-color: #fff;
+}
+.form-control:focus, .form-select:focus {
+    border-color: var(--steel);
+    box-shadow: 0 0 0 .18rem rgba(61, 90, 115, .15);
+}
+.filter-bar, .bg-light { background: var(--panel-alt) !important; }
+.filter-bar { border: 1px solid var(--line) !important; border-radius: var(--radius); }
+.input-group-text { background: var(--steel-mist); border-color: var(--line-strong); color: var(--ink-soft); }
+
+/* ------------------------------------------------------- статусы и семантика хода */
+
+.badge { font-weight: 500; letter-spacing: .02em; }
+.text-bg-light { background: var(--steel-mist) !important; color: var(--ink-soft) !important; border: 1px solid var(--line); }
+
+.state-ok   { color: var(--ok); }
+.state-warn { color: var(--warn); }
+.state-bad  { color: var(--bad); }
+.pill-ok, .pill-warn, .pill-bad {
+    display: inline-block;
+    padding: .12rem .5rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    border: 1px solid var(--line);
+}
+.pill-ok   { background: #eaf2ec; color: var(--ok);   border-color: #cfe0d4; }
+.pill-warn { background: #f7f1e4; color: var(--warn); border-color: #e8dcc4; }
+.pill-bad  { background: #f7ebe9; color: var(--bad);  border-color: #e8d2ce; }
+
+.progress { background: var(--steel-mist); border-radius: 999px; }
+.progress-bar { background: var(--steel); }
+
+.alert { border-radius: var(--radius); font-size: .9rem; }
+.alert-primary { background: var(--steel-soft); border-color: var(--line-strong); color: var(--steel-dark); }
+.alert-warning { background: #f9f3e6; border-color: #e8dcc4; color: #7a5a1e; }
+.alert-danger  { background: #f7ebe9; border-color: #e8d2ce; color: #7d3229; }
+
+.accordion-button { background: var(--panel); color: var(--ink); font-weight: 500; }
+.accordion-button:not(.collapsed) { background: var(--steel-soft); color: var(--steel-dark); box-shadow: none; }
+.accordion-button:focus { box-shadow: 0 0 0 .18rem rgba(61, 90, 115, .15); }
+
+.list-group-item { border-color: var(--line); }
+.list-group-item.active { background: var(--steel); border-color: var(--steel); }
+
+/* --------------------------------------------------------------------- подвал */
+
+footer.site-footer {
+    background: var(--steel-mist);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .82rem;
+}
+footer.site-footer a { color: var(--ink-soft); }
+
+/* --------------------------------------------------------------------- разные */
+
+.code-source {
+    background: var(--panel-alt);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: .05rem .35rem;
+    color: var(--ink-soft);
+    font-size: .82em;
+}
+.chart-card { min-height: 220px; }
+.draft-flag {
+    background: var(--steel-soft);
+    color: var(--steel-dark);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-size: .75rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: .12rem .55rem;
+}
+.page-head h1 { font-size: 1.35rem; }
+.page-head .page-sub { color: var(--muted); font-size: .9rem; }
+
+@media (max-width: 991.98px) {
+    .cabinet-menu { margin-bottom: 1rem; }
+    .table-responsive { font-size: .85rem; }
+}
+
+@media print {
+    .site-nav, .breadcrumb-wrap, .cabinet-menu, footer.site-footer,
+    .filter-bar, .btn, form { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card, .table-responsive { box-shadow: none; border-color: #999; }
+}
