@@ -56,8 +56,16 @@ main { min-height: 60vh; }
 /* Меню: фиксированный одинаковый шаг между пунктами. Без white-space: nowrap
    flex-элементы сжимаются до ширины самого длинного слова, подписи переносятся
    («О центре» в две строки) и промежутки выглядят разными. */
-.site-nav .navbar-collapse { flex-wrap: wrap; row-gap: .15rem; }
-.site-nav .navbar-nav { flex-wrap: wrap; column-gap: 1.15rem; }
+.site-nav .navbar-collapse { flex-wrap: nowrap; align-items: flex-start; }
+.site-nav .navbar-nav { flex-wrap: wrap; column-gap: 1.15rem; row-gap: .15rem; }
+/* Группа входа — отдельная колонка у правого края: nowrap у navbar-collapse не
+   даёт ей переехать на строку меню, align-items: flex-end держит общий правый край. */
+.site-nav .nav-auth {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-end;
+}
+.site-nav .nav-auth .nav-link { text-align: right; }
 .site-nav .nav-link {
     color: #cdd9e5;
     font-size: .88rem;
