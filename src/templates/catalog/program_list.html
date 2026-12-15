@@ -9,7 +9,7 @@
 {% block content %}
     <h1 class="h3 mb-3">Каталог программ дополнительного образования</h1>
 
-    <form class="row g-2 align-items-end bg-light border rounded p-3 mb-4" method="get">
+    <form class="row g-2 align-items-end filter-bar p-3 mb-4" method="get">
         <div class="col-md-4">
             <label class="form-label small mb-1" for="category">Категория</label>
             <select class="form-select form-select-sm" id="category" name="category">
@@ -37,7 +37,7 @@
                         <h2 class="h6">{{ p.title }}</h2>
                         <p class="small text-muted mb-1">{{ p.code }} · {{ p.category }} · {{ p.hours }} ч.</p>
                         <p class="small">{{ p.description|truncatechars:140 }}</p>
-                        <p class="mb-0"><span class="badge text-bg-light border">{{ p.status.name }}</span>
+                        <p class="mb-0"><span class="pill-ok">{{ p.status.name }}</span>
                             <span class="ms-2">{{ p.tariff }} ₽</span></p>
                         <a class="stretched-link small" href="{% url 'program_detail' p.pk %}">Подробнее →</a>
                     </div>
