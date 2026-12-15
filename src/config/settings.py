@@ -39,9 +39,9 @@ PROJECT_APPS = [
     "core",        # общие функции: главная страница, справочники, журнал
     "accounts",    # пользователи и роли
     "catalog",     # публичный веб-ресурс: каталог программ
-    "contracts",   # заказчики и договоры
-    "training",    # потоки, контингент слушателей, результаты обучения
-    "billing",     # взаиморасчеты: счета и оплаты
+    "contracts",   # заказчики и договоры (справочный разрез отчётности)
+    "training",    # потоки, контингент, прогресс по этапам, результаты,
+                   # выдаваемые документы, нагрузка преподавателей
     "bi",          # BI-модуль аналитической отчетности
 ]
 
@@ -69,6 +69,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "core.context_processors.user_context",
             ],
         },
     },
