@@ -2,7 +2,9 @@
 <div class="card mb-4 chart-card">
     <div class="card-body">
         <h2 class="h6 mb-3">{{ chart.title }}</h2>
-        <canvas id="{{ chart.id }}" height="110" role="img" aria-label="{{ chart.title }}"></canvas>
+        <div class="chart-holder">
+            <canvas id="{{ chart.id }}" role="img" aria-label="{{ chart.title }}"></canvas>
+        </div>
         <noscript>Диаграмма требует JavaScript; те же значения приведены в таблице ниже.</noscript>
     </div>
 </div>
@@ -17,7 +19,14 @@
                 datasets: [{label: "{{ chart.title }}", data: {{ chart.values|safe }},
                             backgroundColor: "{{ chart.color }}" }]
             },
-            options: {plugins: {legend: {display: false}}, responsive: true, maintainAspectRatio: false}
+            options: {
+                plugins: {legend: {display: false}},
+                responsive: true,
+                // высота берётся из .chart-holder: без заданного контейнера
+                // maintainAspectRatio:false растягивает canvas на каждую пересборку
+                maintainAspectRatio: false,
+                scales: {y: {beginAtZero: true, ticks: {precision: 0}}}
+            }
         });
     })();
 </script>

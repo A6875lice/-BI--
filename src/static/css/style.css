@@ -278,6 +278,9 @@ footer.site-footer a { color: var(--ink-soft); }
     font-size: .82em;
 }
 .chart-card { min-height: 220px; }
+/* Chart.js (responsive + maintainAspectRatio:false) берёт размер от родителя:
+   без position:relative и явной высоты блок растёт при каждом resize. */
+.chart-holder { position: relative; height: 260px; }
 .draft-flag {
     background: var(--steel-soft);
     color: var(--steel-dark);
