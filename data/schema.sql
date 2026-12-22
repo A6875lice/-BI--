@@ -81,6 +81,19 @@ CREATE TABLE teachers (
   phone      VARCHAR(20)
 ) ENGINE=InnoDB;
 
+-- Привязка учётной записи к данным её роли. В реализации (Django) учётные записи
+-- взяты из штатной таблицы auth_user, поэтому поля users.client_id и ссылку на
+-- преподавателя вынесены в отдельную таблицу профиля (accounts.UserProfile).
+CREATE TABLE user_profiles (
+  profile_id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT NOT NULL UNIQUE,
+  client_id  INT,
+  teacher_id INT,
+  FOREIGN KEY (user_id)    REFERENCES users (user_id),
+  FOREIGN KEY (client_id)  REFERENCES corporate_clients (client_id),
+  FOREIGN KEY (teacher_id) REFERENCES teachers (teacher_id)
+) ENGINE=InnoDB;
+
 -- Договор — справочный объект (разрез) отчётности; расчёты в системе не ведутся.
 CREATE TABLE contracts (
   contract_id       INT AUTO_INCREMENT PRIMARY KEY,
@@ -203,6 +216,7 @@ CREATE TABLE report_log (
   log_id      INT AUTO_INCREMENT PRIMARY KEY,
   user_id     INT NOT NULL,
   report_type VARCHAR(50) NOT NULL,
+  file_format VARCHAR(10)  NOT NULL DEFAULT 'xlsx',
   params      VARCHAR(500),
   created_at  DATETIME NOT NULL,
   FOREIGN KEY (user_id) REFERENCES users (user_id)

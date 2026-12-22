@@ -5,13 +5,16 @@
             {% if f.type == "select" %}
                 <select class="form-select form-select-sm" id="id_{{ f.name }}" name="{{ f.name }}">
                     <option value="">{{ f.placeholder|default:"все" }}</option>
-                    {% for opt in f.options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+                    {% for opt in f.options %}
+                        <option value="{{ opt }}"{% if opt == f.value %} selected{% endif %}>{{ opt }}</option>
+                    {% endfor %}
                 </select>
             {% elif f.type == "date" %}
-                <input class="form-control form-control-sm" type="date" id="id_{{ f.name }}" name="{{ f.name }}">
+                <input class="form-control form-control-sm" type="date" id="id_{{ f.name }}" name="{{ f.name }}"
+                       value="{{ f.value }}">
             {% else %}
                 <input class="form-control form-control-sm" type="text" id="id_{{ f.name }}" name="{{ f.name }}"
-                       placeholder="{{ f.placeholder|default:'' }}">
+                       value="{{ f.value }}" placeholder="{{ f.placeholder|default:'' }}">
             {% endif %}
         </div>
     {% endfor %}

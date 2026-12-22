@@ -51,12 +51,12 @@ F_DATE = {"name": "as_of", "label": "Дата отсечения", "type": "date
 
 
 def page(key, app, path, name, role, kind, title, subtitle, columns=(), filters=(),
-         kpi=(), source="", formats=(), note="", extra=""):
+         kpi=(), source="", formats=(), note="", extra="", code=""):
     return {
         "key": key, "app": app, "path": path, "name": name, "role": role, "kind": kind,
         "title": title, "subtitle": subtitle, "columns": list(columns),
         "filters": list(filters), "kpi": list(kpi), "source": source,
-        "formats": list(formats), "note": note, "extra": extra,
+        "formats": list(formats), "note": note, "extra": extra, "code": code,
     }
 
 
@@ -195,7 +195,8 @@ PAGES = [
          "Экспорт отчётов и журнал выпущенных форм",
          "Формирование документов .docx/.xlsx по любой форме и история выпусков",
          columns=("Дата", "Пользователь", "Код формы", "Наименование", "Параметры среза", "Формат"),
-         filters=(F_CONTRACT, F_PERIOD), source="report_log, report_forms", formats=("docx", "xlsx")),
+         filters=(F_CONTRACT, F_PERIOD), source="report_log, report_forms", formats=("docx", "xlsx"),
+         code="ЖУР"),
 
     # ---------------- кабинет корпорации-заказчика ----------------
     page("client_dashboard", "bi", "client/", "client_dashboard", CLIENT, "dashboard",
@@ -251,8 +252,9 @@ PAGES = [
     page("report_l1", "bi", "listener/progress/", "report_l1", LISTENER, "report",
          "Р-Л1 · Мой прогресс по программе",
          "Что пройдено по модулям, что осталось, предупреждение об отставании",
-         columns=("Модуль", "Часы", "Пройден", "Дата", "Оценка", "Остаток"),
-         source="enrollments, progress_events, modules, cohorts",
+         columns=("Программа", "Модуль", "Часы", "Пройден", "Дата", "Оценка", "Остаток"),
+         source="enrollments, progress_events, modules, cohorts", formats=("xlsx",),
+         code="Р-Л1",
          note="предупреждение формируется при отставании от планового графика потока"),
 
     page("report_l2", "bi", "listener/results/", "report_l2", LISTENER, "report",
@@ -266,7 +268,7 @@ PAGES = [
          "Р-Л3 · Мои документы о квалификации",
          "Статус оформления и выдачи документа",
          columns=("Программа", "Тип документа", "Номер", "Дата оформления", "Дата выдачи", "Статус"),
-         source="issued_documents, enrollments"),
+         source="issued_documents, enrollments", formats=("xlsx",), code="Р-Л3"),
 
     page("listener_enrollments", "training", "listener/enrollments/", "listener_enrollments", LISTENER,
          "list", "Мои зачисления", "Справочная страница: все зачисления по всем программам",
@@ -303,7 +305,7 @@ PAGES = [
     page("teacher_gradesheet", "training", "teacher/gradesheet/<int:pk>/", "teacher_gradesheet", TEACHER,
          "report", "Ведомость потока (предпросмотр)", "Заполненная ведомость для сверки с менеджером",
          columns=("Слушатель", "Модуль 1", "Модуль 2", "Итоговая аттестация", "Подпись преподавателя"),
-         source="learning_results, modules, enrollments", formats=("xlsx",)),
+         source="learning_results, modules, enrollments", formats=("xlsx",), code="ВЕД"),
 
     # ---------------- панель администратора ----------------
     page("admin_users", "accounts", "manager/admin/users/", "admin_users", ADMIN, "list",
@@ -332,7 +334,7 @@ PAGES = [
          "Журнал сформированных отчётов", "Кто, когда и с какими параметрами выпускал отчёт",
          columns=("Дата/время", "Пользователь", "Роль", "Код формы", "Параметры", "Формат"),
          filters=(F_PERIOD, {"name": "user", "label": "Пользователь", "type": "text"}),
-         source="report_log, report_forms"),
+         source="report_log, report_forms", formats=("xlsx",), code="ЖУР-АДМ"),
 
     page("admin_news", "core", "manager/admin/news/", "admin_news", ADMIN, "list",
          "Контент публичного сайта", "Новости и материалы разделов, выводимых без авторизации",

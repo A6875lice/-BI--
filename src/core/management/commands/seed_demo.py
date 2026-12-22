@@ -15,6 +15,8 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 from django.db import connection, transaction
 
+from accounts.models import UserProfile
+from bi.models import ReportForm
 from catalog.models import Module, Program
 from contracts.models import Contract, CorporateClient
 from core.models import Status
@@ -110,6 +112,41 @@ ASSIGNMENTS = [
     (0, 1, 40, 0, None),
 ]
 
+# Учётные записи, которых нужно привязать к организации, карточке преподавателя или
+# карточке слушателя: без привязки кабинет заказчика, ведомость преподавателя и формы
+# слушателя остались бы пустыми.
+# логин; индекс заказчика; индекс преподавателя; индекс слушателя
+USER_BINDINGS = [
+    ("client@opttorg.ru", 0, None, None),
+    ("CORP", 0, None, None),
+    ("teacher@muiv.ru", None, 0, None),
+    ("TEACH", None, 0, None),
+    # Петров А.Н.: два зачисления в разных программах, оба завершены, два документа
+    # (один выдан, второй оформлен) — наполнены и Р-Л1, и Р-Л3
+    ("listener@opttorg.ru", None, None, 1),
+    # Иванова М.С.: одно зачисление, все модули закрыты, документ выдан
+    ("STUD", None, None, 0),
+]
+
+# Справочник отчётных форм (таблица report_forms, таблица 1.4а ТЗ ред. 3).
+REPORT_FORMS = [
+    ("Р-М1", "Сводный отчёт по договорам: контингент и этапы обучения", "manager",
+     "ежемесячно и по запросу", ".xlsx, .docx"),
+    ("Р-М2", "Реестр выдаваемых документов о квалификации", "manager",
+     "по запросу", ".xlsx, .docx"),
+    ("Р-М3", "Нагрузка преподавателей", "manager", "ежемесячно", ".xlsx"),
+    ("Р-М4", "Ведомость результатов и итоговой аттестации", "manager",
+     "по завершении потока", ".xlsx, .docx"),
+    ("Р-М5", "Динамика наборов и завершаемости", "manager", "ежеквартально", ".xlsx"),
+    ("Р-С1", "Ход обучения сотрудников", "client", "в любой момент", ".xlsx"),
+    ("Р-С2", "Выданные документы о квалификации", "client", "по запросу", ".xlsx"),
+    ("Р-С3", "Сводный отчёт по договору к закрытию периода", "client",
+     "по окончании потока", ".docx, .xlsx"),
+    ("Р-Л1", "Мой прогресс по программе", "listener", "в любой момент", "экран"),
+    ("Р-Л2", "Мои результаты", "listener", "по запросу", ".docx"),
+    ("Р-Л3", "Мои документы о квалификации", "listener", "в любой момент", "экран"),
+]
+
 
 class Command(BaseCommand):
     help = "Заполняет таблицы демонстрационными данными (контрольные запросы п. 2.5.4)."
@@ -121,12 +158,18 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **opts):
         if CorporateClient.objects.exists() and not opts["force"]:
-            self.stdout.write("Данные уже загружены — запустите с --force для пересоздания.")
+            self.stdout.write("Данные уже загружены — обновляю привязки учётных записей "
+                              "и справочник форм.")
+            self._bind_users(list(CorporateClient.objects.order_by("id")),
+                             list(Teacher.objects.order_by("id")),
+                             list(Listener.objects.order_by("id")))
+            self._seed_report_forms()
             return
         if opts["force"]:
             for model in (IssuedDocument, LearningResult, ProgressEvent, Enrollment,
                           TeachingAssignment, Cohort, Listener, Contract, CorporateClient, Teacher):
                 model.objects.all().delete()
+            UserProfile.objects.all().delete()
             # SQLite: сбросить AUTOINCREMENT, чтобы идентификаторы демо-записей
             # совпали с литералами контрольных запросов п. 2.5.4 (cohort_id = 1 и т. п.)
             if connection.vendor == "sqlite":
@@ -208,6 +251,9 @@ class Command(BaseCommand):
                 teacher=teachers[ti], cohort=cohorts[co], planned_hours=planned,
                 fact_hours=fact, period=period)
 
+        profiles = self._bind_users(clients, teachers, listeners)
+        forms = self._seed_report_forms()
+
         counts = {
             "corporate_clients": CorporateClient.objects.count(),
             "contracts": Contract.objects.count(),
@@ -219,6 +265,46 @@ class Command(BaseCommand):
             "learning_results": LearningResult.objects.count(),
             "teaching_assignments": TeachingAssignment.objects.count(),
             "issued_documents": IssuedDocument.objects.count(),
+            "user_profiles": UserProfile.objects.count(),
+            "report_forms": ReportForm.objects.count(),
         }
         self.stdout.write("Загружено: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
         self.stdout.write("Всего записей: %d" % sum(counts.values()))
+
+    def _bind_users(self, clients, teachers, listeners):
+        """Привязка учётных записей к организации, преподавателю и карточке слушателя.
+
+        Нужна, чтобы кабинет заказчика показывал только свою организацию (п. 2.5.4),
+        ведомость — только потоки своего преподавателя, а формы слушателя — только
+        его зачисления.
+        """
+        from django.contrib.auth.models import User
+
+        def pick(items, index):
+            return items[index] if index is not None and index < len(items) else None
+
+        bound = 0
+        for username, client_idx, teacher_idx, listener_idx in USER_BINDINGS:
+            user = User.objects.filter(username=username).first()
+            if user is None:
+                continue
+            UserProfile.objects.update_or_create(
+                user=user,
+                defaults={
+                    "client": pick(clients, client_idx),
+                    "teacher": pick(teachers, teacher_idx),
+                    "listener": pick(listeners, listener_idx),
+                },
+            )
+            bound += 1
+        return bound
+
+    def _seed_report_forms(self):
+        """Справочник отчётных форм (таблица report_forms, таблица 1.4а ТЗ ред. 3)."""
+        for code, title, role, periodicity, formats in REPORT_FORMS:
+            ReportForm.objects.update_or_create(
+                form_code=code,
+                defaults={"title": title, "role_code": role, "periodicity": periodicity,
+                          "formats": formats},
+            )
+        return ReportForm.objects.count()

@@ -3,7 +3,9 @@
         <h1 class="h4 mb-1">{{ page_title }}</h1>
         {% if page_subtitle %}<p class="page-sub mb-0">{{ page_subtitle }}</p>{% endif %}
     </div>
-    {% block head_actions %}{% endblock %}
+    {% if can_export %}
+        {% include "partials/_export_buttons.html" %}
+    {% endif %}
 </div>
 {% if draft_note %}
     <div class="alert alert-primary small py-2 mb-3">Черновик экрана: {{ draft_note }}</div>

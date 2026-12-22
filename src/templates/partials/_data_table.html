@@ -1,3 +1,4 @@
+{% load ais %}
 <div class="table-responsive">
     <table class="table table-sm table-striped align-middle">
         <caption class="visually-hidden">{{ page_title }}</caption>
@@ -8,7 +9,7 @@
         </thead>
         <tbody>
             {% for row in rows %}
-                <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+                <tr>{% for cell in row %}<td{% if cell|cell_numeral %} class="text-end"{% endif %}>{{ cell|display_cell }}</td>{% endfor %}</tr>
             {% empty %}
                 <tr>
                     <td class="text-center text-muted py-4" colspan="{{ columns|length }}">

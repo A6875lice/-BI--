@@ -16,7 +16,6 @@
     {% if spec.kind == "list" %}
         <div class="mb-3">
             <a class="btn btn-sm btn-primary" href="?create=1">Добавить запись</a>
-            <a class="btn btn-sm btn-outline-secondary" href="?export=xlsx">Выгрузить список</a>
         </div>
     {% endif %}
 
@@ -62,5 +61,4 @@
     {% endif %}
 
     {% if columns %}{% include "partials/_data_table.html" %}{% endif %}
-    {% if formats %}{% include "partials/_export_buttons.html" %}{% endif %}
 {% endblock %}

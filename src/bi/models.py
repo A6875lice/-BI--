@@ -44,6 +44,7 @@ class ReportLog(models.Model):
         related_name="logs", null=True, blank=True,
     )
     report_type = models.CharField("Код выпуска", max_length=50)
+    file_format = models.CharField("Формат файла", max_length=10, default="xlsx")
     params = models.CharField("Параметры среза", max_length=500, blank=True)
     created_at = models.DateTimeField("Выпущен", auto_now_add=True)
 
