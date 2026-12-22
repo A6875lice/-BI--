@@ -4,7 +4,7 @@
             <div class="card kpi-card h-100">
                 <div class="card-body py-3">
                     <div class="kpi-label">{{ k.label }}</div>
-                    <div class="kpi-value">{{ k.value|default:"—" }}</div>
+                    <div class="kpi-value">{{ k.value }}</div>
                     {% if k.note %}<div class="kpi-note">{{ k.note }}</div>{% endif %}
                 </div>
             </div>

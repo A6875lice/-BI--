@@ -97,11 +97,8 @@ def page(request, spec, pk=None):
 
     columns = data["columns"] if data else spec["columns"]
     rows = data["rows"] if data else []
-    kpi = data.get("kpi") if data else None
-    if kpi:
-        kpi = [dict(item, value=display_cell(item.get("value"))) for item in kpi]
-    else:
-        kpi = spec["kpi"]
+    kpi_src = (data.get("kpi") if data else None) or spec["kpi"]
+    kpi = [dict(item, value=display_cell(item.get("value"))) for item in kpi_src]
 
     chart = None
     # провайдер может явно запретить диаграмму («chart»: None) — тогда служебный
@@ -140,6 +137,8 @@ def page(request, spec, pk=None):
         "can_export": can_export,
         "export_href": "%s?%s" % (request.path, query),
         "draft_note": data.get("note") if data and data.get("note") else spec["note"],
+        # на наполненной форме примечание — расчётный факт, а не пометка о каркасе
+        "note_label": "Примечание" if data else "Контур экрана",
         "extra": spec["extra"],
         "object_pk": pk,
         "chart": chart,

@@ -436,7 +436,7 @@ def report_m5(request, sl):
             round(sum(grades) / len(grades), 2) if grades else None,
             hours.get(month, 0),
         ])
-    return {"columns": columns, "rows": rows,
+    return {"columns": columns, "rows": rows, "chart": None,
             "note": "часы преподавателей — по потокам, начатым в этом месяце"}
 
 

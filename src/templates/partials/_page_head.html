@@ -8,5 +8,5 @@
     {% endif %}
 </div>
 {% if draft_note %}
-    <div class="alert alert-primary small py-2 mb-3">Черновик экрана: {{ draft_note }}</div>
+    <div class="alert alert-primary small py-2 mb-3">{{ note_label|default:"Черновик экрана" }}: {{ draft_note }}</div>
 {% endif %}
