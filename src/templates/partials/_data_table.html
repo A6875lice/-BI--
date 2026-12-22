@@ -12,8 +12,7 @@
             {% empty %}
                 <tr>
                     <td class="text-center text-muted py-4" colspan="{{ columns|length }}">
-                        Нет данных: экран подготовлен, наполнение выполняется из таблиц
-                        <code>{{ data_source }}</code>
+                        Записей пока нет — отчёт формируется по мере наполнения базы
                     </td>
                 </tr>
             {% endfor %}
