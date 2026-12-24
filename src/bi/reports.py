@@ -646,15 +646,19 @@ def report_l2(request, sl):
                 res["completion_date"],
                 res["status__name"],
             ])
-        rows.append([
-            e.cohort.program.title,
-            "Итоговая аттестация",
-            row["avg_grade"],
-            None,
-            sum(1 for r in row["results"] if r["attempt"] > 1) + 1,
-            row["attest_date"],
-            "зачтено" if "attested" in row["stages"] else "не зачтена",
-        ])
+        # отдельная строка об итоговой аттестации нужна только там, где аттестация
+        # не является учебным модулем: иначе она дублировала бы строку модуля
+        exam_module = any(m.title.strip().lower() == "итоговая аттестация" for m in module_of.values())
+        if not exam_module:
+            rows.append([
+                e.cohort.program.title,
+                "Итоговая аттестация",
+                None,
+                None,
+                None,
+                row["attest_date"],
+                "зачтено" if "attested" in row["stages"] else "не зачтена",
+            ])
 
     grades = [g for row in facts for g in row["grades"]]
     resold = sum(1 for row in facts for r in row["results"] if r["attempt"] > 1)
