@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -125,6 +124,7 @@ REPORT_FORMS = [
     ("Р-Л2", "Мои результаты", "listener", "по запросу", ".docx"),
     ("Р-Л3", "Мои документы о квалификации", "listener", "в любой момент", "экран, .xlsx"),
 ]
+
 
 class Command(BaseCommand):
     help = "Заполняет таблицы демонстрационными данными (контрольные запросы п. 2.5.4)."

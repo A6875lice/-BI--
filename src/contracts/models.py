@@ -2,6 +2,7 @@ from django.db import models
 
 from core.models import Status
 
+
 class CorporateClient(models.Model):
 
     name = models.CharField("Наименование", max_length=150)
@@ -22,6 +23,7 @@ class CorporateClient(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class Contract(models.Model):
 

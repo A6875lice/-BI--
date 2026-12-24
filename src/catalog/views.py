@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404, render
 
 from .models import Module, Program
 
+
 def program_list(request):
     programs = Program.objects.select_related("status")
     categories = sorted(set(Program.objects.values_list("category", flat=True)))
@@ -19,12 +20,14 @@ def program_list(request):
         "query": query,
     })
 
+
 def program_detail(request, pk):
     program = get_object_or_404(Program.objects.select_related("status"), pk=pk)
     return render(request, "catalog/program_detail.html", {
         "program": program,
         "modules": Module.objects.filter(program=program),
     })
+
 
 def corporate(request):
     steps = [

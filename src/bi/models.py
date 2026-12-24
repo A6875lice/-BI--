@@ -1,5 +1,6 @@
 from django.db import models
 
+
 class ReportForm(models.Model):
 
     ROLE_CHOICES = [
@@ -23,6 +24,7 @@ class ReportForm(models.Model):
 
     def __str__(self):
         return f"{self.form_code} {self.title}"
+
 
 class ReportLog(models.Model):
 

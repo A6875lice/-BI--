@@ -1,6 +1,7 @@
 from django.db import models
 from core.models import Status
 
+
 class Program(models.Model):
 
     code = models.CharField("Шифр", max_length=20, unique=True)
@@ -29,6 +30,7 @@ class Program(models.Model):
     @property
     def is_actual(self):
         return self.status.name == "актуальна"
+
 
 class Module(models.Model):
 

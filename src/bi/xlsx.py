@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 from datetime import date, datetime
 from decimal import Decimal
 from urllib.parse import quote
@@ -20,10 +19,12 @@ THIN = Side(style="thin", color="BFC9D4")
 BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 MAX_WIDTH = 46
 
+
 def _sheet_name(name):
     for char in "[]:*?/\\'":
         name = name.replace(char, "-")
     return (name or "Лист1").strip()[:31] or "Лист1"
+
 
 def _put(ws, row, column, value, *, font=None, fill=None, number_format=None, align=None, border=None):
     cell = ws.cell(row=row, column=column, value=value)
@@ -47,6 +48,7 @@ TRANSLIT = {
     "Я": "Ya",
 }
 
+
 def ascii_name(name):
     out = []
     for ch in name:
@@ -59,10 +61,12 @@ def ascii_name(name):
             out.append("_")
     return "".join(out)
 
+
 def _plain(value):
     if isinstance(value, datetime) and value.tzinfo is not None:
         return timezone.localtime(value).replace(tzinfo=None)
     return value
+
 
 def _cell_style(value):
     if isinstance(value, datetime):
@@ -72,6 +76,7 @@ def _cell_style(value):
     if isinstance(value, (Decimal, float)):
         return "#,##0.00"
     return None
+
 
 def build_workbook(*, title, columns, rows, subtitle="", slice_text="", source="",
                    author="", sheet=""):
@@ -136,6 +141,7 @@ def build_workbook(*, title, columns, rows, subtitle="", slice_text="", source="
         ws.auto_filter.ref = ref
     ws.freeze_panes = "A%d" % (head_row + 1)
     return wb
+
 
 def xlsx_response(*, filename, **kwargs):
     from io import BytesIO

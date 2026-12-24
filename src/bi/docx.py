@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 from datetime import date, datetime
 from decimal import Decimal
 from urllib.parse import quote
@@ -18,6 +17,7 @@ DOCX_CONTENT_TYPE = ("application/vnd.openxmlformats-officedocument"
 SIDE_MARGIN = Cm(1.5)
 MAX_COL_WIDTH = Cm(7)
 
+
 def _text(value):
     if value is None or value == "":
         return "—"
@@ -33,6 +33,7 @@ def _text(value):
         return str(value).rstrip("0").rstrip(".")
     return str(value)
 
+
 def _paragraph(doc, text, *, size=9, bold=False, italic=False, space_after=2):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(space_after)
@@ -41,6 +42,7 @@ def _paragraph(doc, text, *, size=9, bold=False, italic=False, space_after=2):
     run.bold = bold
     run.italic = italic
     return p
+
 
 def build_document(*, title, columns, rows, subtitle="", slice_text="", source="",
                    author="", landscape=None):
@@ -92,6 +94,7 @@ def build_document(*, title, columns, rows, subtitle="", slice_text="", source="
     if source:
         _paragraph(doc, "Источник показателей: %s" % source, size=8, italic=True, space_after=0)
     return doc
+
 
 def docx_response(*, filename, **kwargs):
     from io import BytesIO

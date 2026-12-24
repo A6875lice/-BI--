@@ -2,6 +2,7 @@ from django.db import models
 
 from core.models import Status
 
+
 class ImportBatch(models.Model):
 
     file_name = models.CharField("Файл", max_length=255)
@@ -29,6 +30,7 @@ class ImportBatch(models.Model):
     def is_clean(self):
         return self.error_rows == 0 and self.total_rows > 0
 
+
 class Teacher(models.Model):
 
     full_name = models.CharField("ФИО", max_length=150)
@@ -45,6 +47,7 @@ class Teacher(models.Model):
 
     def __str__(self):
         return self.full_name
+
 
 class Listener(models.Model):
 
@@ -67,6 +70,7 @@ class Listener(models.Model):
 
     def __str__(self):
         return self.full_name
+
 
 class Cohort(models.Model):
 
@@ -98,6 +102,7 @@ class Cohort(models.Model):
     def __str__(self):
         return self.name
 
+
 class Enrollment(models.Model):
 
     listener = models.ForeignKey(
@@ -125,6 +130,7 @@ class Enrollment(models.Model):
 
     def __str__(self):
         return f"{self.listener} → {self.cohort}"
+
 
 class ProgressEvent(models.Model):
 
@@ -157,6 +163,7 @@ class ProgressEvent(models.Model):
     def __str__(self):
         return f"{self.enrollment_id}/{self.stage}"
 
+
 class LearningResult(models.Model):
 
     enrollment = models.ForeignKey(
@@ -188,6 +195,7 @@ class LearningResult(models.Model):
     def __str__(self):
         return f"{self.enrollment_id}/{self.module_id}·{self.attempt}"
 
+
 class TeachingAssignment(models.Model):
 
     teacher = models.ForeignKey(
@@ -212,6 +220,7 @@ class TeachingAssignment(models.Model):
 
     def __str__(self):
         return f"{self.teacher} — {self.cohort}"
+
 
 class IssuedDocument(models.Model):
 

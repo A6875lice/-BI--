@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-
 MANAGER = "manager"
 CLIENT = "client"
 TEACHER = "teacher"
@@ -39,6 +37,7 @@ F_CONTRACT = {"name": "contract", "label": "Договор", "type": "select",
               "options": ["ДОГ-2026-001", "ДОГ-2026-002", "ДОГ-2026-003"]}
 F_PERIOD = {"name": "period", "label": "Период", "type": "text", "placeholder": "01.09.2026 – 31.12.2026"}
 F_DATE = {"name": "as_of", "label": "Дата отсечения", "type": "date"}
+
 
 def page(key, app, path, name, role, kind, title, subtitle, columns=(), filters=(),
          kpi=(), source="", formats=(), note="", extra="", code=""):
@@ -330,8 +329,10 @@ PAGES = [
          source="db.sqlite3 / mysqldump", extra="backup"),
 ]
 
+
 def pages_of_app(app):
     return [p for p in PAGES if p["app"] == app]
+
 
 def user_role(user):
     if not getattr(user, "is_authenticated", False):
@@ -343,8 +344,10 @@ def user_role(user):
             return role
     return None
 
+
 def pages_of_role(role):
     return [p for p in PAGES if p["role"] == role]
+
 
 def menu_of_role(role):
     return [("/" + p["path"].replace("<int:pk>", "1"), p["title"]) for p in pages_of_role(role)]

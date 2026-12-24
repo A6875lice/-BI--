@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import json
 from datetime import date
 from functools import wraps
@@ -29,6 +28,7 @@ FILTER_CHOICES = {
     "doc_type": lambda: list(IssuedDocument.objects.values_list("doc_type", flat=True).distinct()),
 }
 
+
 def role_view(view):
     @wraps(view)
     @login_required
@@ -46,6 +46,7 @@ def role_view(view):
 
     return wrapper
 
+
 def _filters(spec, sl):
     out = []
     for item in spec["filters"]:
@@ -60,7 +61,10 @@ def _filters(spec, sl):
         out.append(f)
     return out
 
+
 @role_view
+
+
 def page(request, spec, pk=None):
     sl = parse_slice(request)
     provider = PROVIDERS.get(spec["key"])
@@ -134,6 +138,7 @@ def page(request, spec, pk=None):
         ],
     }
     return render(request, "core/page.html", context)
+
 
 def _export(request, spec, data, slice_note, fmt="xlsx"):
     code = spec.get("code") or form_code_of(spec["title"]) or spec["key"]

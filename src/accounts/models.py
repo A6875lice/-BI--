@@ -1,6 +1,6 @@
-# -*- coding: utf-8 -*-
 from django.conf import settings
 from django.db import models
+
 
 class UserProfile(models.Model):
 
@@ -33,13 +33,16 @@ class UserProfile(models.Model):
     def __str__(self):
         return "%s — %s" % (self.user.username, self.client.name if self.client else "без организации")
 
+
 def client_of(user):
     profile = UserProfile.objects.filter(user_id=getattr(user, "id", None)).first()
     return profile.client if profile else None
 
+
 def teacher_of(user):
     profile = UserProfile.objects.filter(user_id=getattr(user, "id", None)).first()
     return profile.teacher if profile else None
+
 
 def listener_of(user):
     profile = UserProfile.objects.filter(user_id=getattr(user, "id", None)).first()

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import re
 from datetime import date, datetime
 
@@ -23,20 +22,24 @@ MONTHS_RU = {
 PROVIDERS = {}
 PK_PAGES = {"teacher_gradesheet"}
 
+
 def provider(key):
     def decorator(func):
         PROVIDERS[key] = func
         return func
     return decorator
 
+
 def form_code_of(title):
     return title.split("·")[0].strip() if "·" in title else ""
+
 
 def form_title_of(code):
     for spec in PAGES:
         if form_code_of(spec["title"]) == code:
             return spec["title"].split("·", 1)[1].strip()
     return "—"
+
 
 def _as_date(value):
     for fmt in ("%Y-%m-%d", "%d.%m.%Y"):
@@ -45,6 +48,7 @@ def _as_date(value):
         except (AttributeError, TypeError, ValueError):
             continue
     return None
+
 
 def parse_slice(request):
     get = request.GET
@@ -70,6 +74,7 @@ def parse_slice(request):
         "period": period,
     }
 
+
 def slice_text(sl, scope_note=""):
     parts = []
     if scope_note:
@@ -85,6 +90,7 @@ def slice_text(sl, scope_note=""):
             " по %s" % sl["date_to"].strftime("%d.%m.%Y") if sl.get("date_to") else ""))
     parts.append("дата отсечения: %s" % sl["as_of"].strftime("%d.%m.%Y"))
     return "; ".join(parts)
+
 
 def scope_and_filter(request, sl, cohort_pk=None):
     qs = Enrollment.objects.select_related(
@@ -126,6 +132,7 @@ def scope_and_filter(request, sl, cohort_pk=None):
         qs = qs.filter(enroll_date__lte=sl["date_to"])
     qs = qs.filter(enroll_date__lte=sl["as_of"])
     return list(qs.order_by("cohort__name", "listener__full_name")), role
+
 
 def enrich(enrollments, as_of):
     ids = [e.pk for e in enrollments]
@@ -184,6 +191,7 @@ def enrich(enrollments, as_of):
         })
     return out
 
+
 def _is_lagging(enrollment, passed, total, as_of):
     if enrollment.status.name not in ACTIVE_STATUSES or not total:
         return False
@@ -194,21 +202,28 @@ def _is_lagging(enrollment, passed, total, as_of):
         return True
     return (passed / total) < (elapsed / span) - 0.25
 
+
 def _pct(part, whole):
     return round(part / whole * 100, 1) if whole else 0.0
+
 
 def _fmt(d):
     return d.strftime("%d.%m.%Y") if d else None
 
+
 def _stage_counts(facts):
     return [sum(1 for row in facts if stage in row["stages"]) for stage in STAGE_ORDER]
+
 
 def _chart(title, key, counts):
     return {"title": title, "chart_id": "chart_%s" % key, "type": "bar",
             "color": "#0d6efd", "labels": [STAGE_LABELS[s] for s in STAGE_ORDER],
             "values": counts}
 
+
 @provider("report_m1")
+
+
 def report_m1(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -251,7 +266,10 @@ def report_m1(request, sl):
         "chart": _chart("Распределение слушателей по этапам обучения", "report_m1", _stage_counts(facts)),
     }
 
+
 @provider("report_m2")
+
+
 def report_m2(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -281,7 +299,10 @@ def report_m2(request, sl):
             ])
     return {"columns": columns, "rows": rows, "chart": None}
 
+
 @provider("report_m3")
+
+
 def report_m3(request, sl):
     period = sl["period"] if re.fullmatch(r"\d{4}-\d{2}", sl["period"] or "") \
         else datetime.now().strftime("%Y-%m")
@@ -309,7 +330,10 @@ def report_m3(request, sl):
         ])
     return {"columns": columns, "rows": rows, "note": "период: %s" % period, "chart": None}
 
+
 @provider("report_m4")
+
+
 def report_m4(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -340,7 +364,10 @@ def report_m4(request, sl):
             ])
     return {"columns": columns, "rows": rows, "chart": None}
 
+
 @provider("report_m5")
+
+
 def report_m5(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -375,7 +402,10 @@ def report_m5(request, sl):
     return {"columns": columns, "rows": rows, "chart": None,
             "note": "часы преподавателей — по потокам, начатым в этом месяце"}
 
+
 @provider("report_c1")
+
+
 def report_c1(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -414,7 +444,10 @@ def report_c1(request, sl):
         "chart": _chart("Этапы обучения сотрудников организации", "report_c1", _stage_counts(facts)),
     }
 
+
 @provider("report_c2")
+
+
 def report_c2(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     docs = (IssuedDocument.objects.filter(enrollment__in=enrollments)
@@ -431,7 +464,10 @@ def report_c2(request, sl):
         doc.doc_type, doc.doc_number, doc.send_date,
     ] for doc in docs], "chart": None}
 
+
 @provider("report_c3")
+
+
 def report_c3(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -470,7 +506,10 @@ def report_c3(request, sl):
         ]
     return {"columns": columns, "rows": rows, "chart": None}
 
+
 @provider("report_l1")
+
+
 def report_l1(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -522,7 +561,10 @@ def report_l1(request, sl):
                 else "Отставаний от планового графика потока нет",
     }
 
+
 @provider("report_l3")
+
+
 def report_l3(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     docs = (IssuedDocument.objects.filter(enrollment__in=enrollments)
@@ -539,7 +581,10 @@ def report_l3(request, sl):
     ] for doc in docs]
     return {"columns": columns, "rows": rows, "chart": None}
 
+
 @provider("report_l2")
+
+
 def report_l2(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -591,7 +636,10 @@ def report_l2(request, sl):
         "note": "справка о результатах формируется по всем попыткам, включая незачтённые",
     }
 
+
 @provider("teacher_gradesheet")
+
+
 def teacher_gradesheet(request, sl, cohort_pk=None):
     cohort = Cohort.objects.filter(pk=cohort_pk).select_related("program", "teacher").first()
     if cohort is None:
@@ -625,6 +673,7 @@ def teacher_gradesheet(request, sl, cohort_pk=None):
         "chart": None,
     }
 
+
 def _journal(request, sl):
     logs = ReportLog.objects.select_related("user", "form").order_by("-created_at")
     if sl["date_from"]:
@@ -636,7 +685,10 @@ def _journal(request, sl):
         logs = logs.filter(user_id=user.id)
     return list(logs[:500])
 
+
 @provider("manager_reports")
+
+
 def manager_reports(request, sl):
     rows = [[log.created_at, log.user.username, log.report_type,
              log.form.title if log.form else form_title_of(log.report_type),
@@ -645,7 +697,10 @@ def manager_reports(request, sl):
     return {"columns": ("Дата", "Пользователь", "Код формы", "Наименование",
                         "Параметры среза", "Формат"), "rows": rows, "chart": None}
 
+
 @provider("admin_report_log")
+
+
 def admin_report_log(request, sl):
     rows = [[log.created_at, log.user.username,
              ROLE_TITLES.get(user_role(log.user), "—"), log.report_type,

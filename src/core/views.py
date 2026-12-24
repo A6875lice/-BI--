@@ -6,21 +6,26 @@ from catalog.models import Program
 from .forms import CorporateRequestForm, FeedbackForm
 from .models import News
 
+
 def home(request):
     programs = Program.objects.filter(status__name="актуальна")[:3]
     news = News.objects.filter(is_published=True)[:3]
     return render(request, "home.html", {"programs": programs, "news": news})
 
+
 def about(request):
     return render(request, "core/about.html")
+
 
 def news_list(request):
     news = News.objects.filter(is_published=True).order_by("-published_at")
     return render(request, "core/news_list.html", {"news": news})
 
+
 def news_detail(request, pk):
     return render(request, "core/news_detail.html",
                   {"item": get_object_or_404(News, pk=pk, is_published=True)})
+
 
 def faq(request):
     questions = [
@@ -40,8 +45,10 @@ def faq(request):
     ]
     return render(request, "core/faq.html", {"questions": questions})
 
+
 def contacts(request):
     return render(request, "core/contacts.html")
+
 
 def feedback(request):
     form = FeedbackForm(request.POST or None)
@@ -50,6 +57,7 @@ def feedback(request):
         messages.success(request, "Сообщение отправлено, менеджер университета ответит на указанный e-mail.")
         return render(request, "core/feedback.html", {"form": FeedbackForm()})
     return render(request, "core/feedback.html", {"form": form})
+
 
 def corporate_request(request):
     form = CorporateRequestForm(request.POST or None)

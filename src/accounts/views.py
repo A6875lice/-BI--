@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 
 from core.registry import CABINET_ENTRY, ROLE_GROUPS, user_role
 
+
 class RegisterForm(Form):
 
     full_name = CharField(label="ФИО", max_length=150)
@@ -27,6 +28,7 @@ class RegisterForm(Form):
                 raise ValidationError("ИНН юридического лица состоит из 10 цифр.")
         return inn
 
+
 def login_view(request):
     if request.method == "POST":
         form = AuthenticationForm(request, data=request.POST)
@@ -45,6 +47,7 @@ def login_view(request):
     for bound in form:
         bound.field.widget.attrs.setdefault("class", "form-control")
     return render(request, "accounts/login.html", {"form": form})
+
 
 def register_view(request):
     form = RegisterForm(request.POST or None)

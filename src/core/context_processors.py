@@ -1,5 +1,6 @@
 from .registry import CABINET_ENTRY, ROLE_TITLES, pages_of_role, user_role
 
+
 def user_context(request):
     role = user_role(request.user)
     return {

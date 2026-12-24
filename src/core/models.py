@@ -1,5 +1,6 @@
 from django.db import models
 
+
 class Status(models.Model):
 
     ENTITY_CHOICES = [
@@ -25,6 +26,7 @@ class Status(models.Model):
     def __str__(self):
         return f"{self.get_entity_type_display()}: {self.name}"
 
+
 class News(models.Model):
 
     title = models.CharField("Заголовок", max_length=200)
@@ -42,6 +44,7 @@ class News(models.Model):
 
     def __str__(self):
         return self.title
+
 
 class FeedbackMessage(models.Model):
 
@@ -61,6 +64,7 @@ class FeedbackMessage(models.Model):
 
     def __str__(self):
         return f"{self.subject} ({self.email})"
+
 
 class CorporateRequest(models.Model):
 
