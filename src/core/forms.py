@@ -1,13 +1,10 @@
-"""Формы публичных обращений: обратная связь и заявка корпорации."""
 from django import forms
 from django.core.exceptions import ValidationError
 
 from .models import CorporateRequest, FeedbackMessage
 
-
 class TelInput(forms.TextInput):
     input_type = "tel"
-
 
 class FeedbackForm(forms.ModelForm):
     class Meta:
@@ -20,7 +17,6 @@ class FeedbackForm(forms.ModelForm):
             "subject": forms.TextInput(attrs={"class": "form-control"}),
             "message": forms.Textarea(attrs={"class": "form-control", "rows": 5}),
         }
-
 
 class CorporateRequestForm(forms.ModelForm):
     class Meta:

@@ -1,4 +1,3 @@
-"""URL-маршруты подсистемы потоков, контингента, прогресса и ввода результатов."""
 from django.urls import path
 
 from core.pages import page

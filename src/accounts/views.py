@@ -1,4 +1,3 @@
-"""Представления входа и регистрации; роль пользователя определяется группой Django."""
 from django.contrib import messages
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.forms import AuthenticationForm
@@ -9,9 +8,7 @@ from django.shortcuts import redirect, render
 
 from core.registry import CABINET_ENTRY, ROLE_GROUPS, user_role
 
-
 class RegisterForm(Form):
-    """Регистрация представителя корпорации-заказчика (публичная форма)."""
 
     full_name = CharField(label="ФИО", max_length=150)
     email = CharField(label="Рабочий e-mail", max_length=100)
@@ -30,9 +27,7 @@ class RegisterForm(Form):
                 raise ValidationError("ИНН юридического лица состоит из 10 цифр.")
         return inn
 
-
 def login_view(request):
-    """Вход в систему: проверка учётных данных и переход в кабинет роли."""
     if request.method == "POST":
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
@@ -51,9 +46,7 @@ def login_view(request):
         bound.field.widget.attrs.setdefault("class", "form-control")
     return render(request, "accounts/login.html", {"form": form})
 
-
 def register_view(request):
-    """Регистрация представителя корпорации; учётная запись получает роль заказчика."""
     form = RegisterForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         if User.objects.filter(username=form.cleaned_data["email"]).exists():

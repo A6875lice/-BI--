@@ -1,13 +1,4 @@
 # -*- coding: utf-8 -*-
-"""Загрузка демонстрационных данных для сверки контрольных запросов п. 2.5.4.
-
-Набор минимальный (порядка 100 записей): три заказчика, три договора, три потока,
-десять слушателей, зачисления с прохождением этапов, результаты с пересдачей,
-назначения преподавателей и выдаваемые документы. Повторный запуск без --force
-ничего не меняет.
-
-    python manage.py seed_demo [--force]
-"""
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -56,7 +47,6 @@ TEACHERS = [
     ("Кузнецов И.П.", "", "преподаватель", "kuznetsov@muiv.ru", "+7 495 000-11-12"),
 ]
 
-# ФИО; дата рождения; должность; индекс заказчика; e-mail; дата включения в список
 LISTENERS = [
     ("Иванова Мария Сергеевна", date(1985, 4, 12), "главный бухгалтер", 0, "ivanova@opttorg.ru", date(2026, 11, 21)),
     ("Петров Алексей Николаевич", date(1990, 9, 3), "менеджер по закупкам", 0, "petrov@opttorg.ru", date(2026, 11, 21)),
@@ -79,7 +69,6 @@ CONTRACTS = [
      Decimal("54000.00"), 4, "действует", ""),
 ]
 
-# название потока; код программы; индекс договора; индекс преподавателя; план; статус
 COHORTS = [
     ("ОптТорг-2026-Осень", "ПК-БУХ-72", 0, 0, 6, "идёт обучение"),
     ("ОптТорг-2026-Зима", "ПП-ЗАКУП-510", 1, 1, 3, "набор"),
@@ -88,8 +77,6 @@ COHORTS = [
 
 STAGE_ORDER = [s[0] for s in ProgressEvent.STAGES]
 
-# индекс слушателя; индекс потока; дата зачисления; статус; индекс достигнутого этапа;
-# отметки по модулям (балл или None) с указанием пересдач
 ENROLLMENTS = [
     (0, 0, date(2026, 11, 25), "завершил", 5, [(5, 1), (4, 1), (5, 1)], "выдан"),
     (1, 0, date(2026, 11, 25), "завершил", 4, [(4, 1), (4, 1), (3, 1)], "оформлен"),
@@ -112,23 +99,15 @@ ASSIGNMENTS = [
     (0, 1, 40, 0, None),
 ]
 
-# Учётные записи, которых нужно привязать к организации, карточке преподавателя или
-# карточке слушателя: без привязки кабинет заказчика, ведомость преподавателя и формы
-# слушателя остались бы пустыми.
-# логин; индекс заказчика; индекс преподавателя; индекс слушателя
 USER_BINDINGS = [
     ("client@opttorg.ru", 0, None, None),
     ("CORP", 0, None, None),
     ("teacher@muiv.ru", None, 0, None),
     ("TEACH", None, 0, None),
-    # Петров А.Н.: два зачисления в разных программах, оба завершены, два документа
-    # (один выдан, второй оформлен) — наполнены и Р-Л1, и Р-Л3
     ("listener@opttorg.ru", None, None, 1),
-    # Иванова М.С.: одно зачисление, все модули закрыты, документ выдан
     ("STUD", None, None, 0),
 ]
 
-# Справочник отчётных форм (таблица report_forms, таблица 1.4а ТЗ ред. 3).
 REPORT_FORMS = [
     ("Р-М1", "Сводный отчёт по договорам: контингент и этапы обучения", "manager",
      "ежемесячно и по запросу", ".xlsx, .docx"),
@@ -146,7 +125,6 @@ REPORT_FORMS = [
     ("Р-Л2", "Мои результаты", "listener", "по запросу", ".docx"),
     ("Р-Л3", "Мои документы о квалификации", "listener", "в любой момент", "экран, .xlsx"),
 ]
-
 
 class Command(BaseCommand):
     help = "Заполняет таблицы демонстрационными данными (контрольные запросы п. 2.5.4)."
@@ -170,8 +148,6 @@ class Command(BaseCommand):
                           TeachingAssignment, Cohort, Listener, Contract, CorporateClient, Teacher):
                 model.objects.all().delete()
             UserProfile.objects.all().delete()
-            # SQLite: сбросить AUTOINCREMENT, чтобы идентификаторы демо-записей
-            # совпали с литералами контрольных запросов п. 2.5.4 (cohort_id = 1 и т. п.)
             if connection.vendor == "sqlite":
                 with connection.cursor() as cur:
                     cur.execute(
@@ -217,7 +193,6 @@ class Command(BaseCommand):
                 status=status[en_status],
                 exclude_date=ed + timedelta(days=20) if en_status == "исключён" else None,
                 replace_reason="отозван приказом организации" if en_status == "исключён" else "")
-            # цепочка этапов: по одному событию на пройденный этап, шаг — 4 дня
             for step in range(stage + 1):
                 ProgressEvent.objects.create(
                     enrollment=enrollment, stage=STAGE_ORDER[step],
@@ -226,7 +201,7 @@ class Command(BaseCommand):
                     note="импорт списка" if step == 0 else "")
             modules = list(Module.objects.filter(program=cohorts[co].program).order_by("seq_num"))
             for idx, mark in enumerate(marks[:len(modules)]):
-                if mark is None:          # модуль ещё не закрыт преподавателем
+                if mark is None:
                     continue
                 grade, attempt = mark
                 LearningResult.objects.create(
@@ -272,12 +247,6 @@ class Command(BaseCommand):
         self.stdout.write("Всего записей: %d" % sum(counts.values()))
 
     def _bind_users(self, clients, teachers, listeners):
-        """Привязка учётных записей к организации, преподавателю и карточке слушателя.
-
-        Нужна, чтобы кабинет заказчика показывал только свою организацию (п. 2.5.4),
-        ведомость — только потоки своего преподавателя, а формы слушателя — только
-        его зачисления.
-        """
         from django.contrib.auth.models import User
 
         def pick(items, index):
@@ -300,7 +269,6 @@ class Command(BaseCommand):
         return bound
 
     def _seed_report_forms(self):
-        """Справочник отчётных форм (таблица report_forms, таблица 1.4а ТЗ ред. 3)."""
         for code, title, role, periodicity, formats in REPORT_FORMS:
             ReportForm.objects.update_or_create(
                 form_code=code,

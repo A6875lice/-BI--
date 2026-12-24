@@ -1,22 +1,7 @@
-/* АИС «Аналитика ДПО» — тема оформления.
-   Серо-голубая палитра, сверх нейтральная типографика, плоские поверхности.
-   Подключается после Bootstrap 5 и переопределяет его акцентные цвета
-   без пересборки фреймворка. */
-
 :root {
-    --ink: #1f2933;          /* основной текст */
-    --ink-soft: #3e4c59;     /* вторичный текст */
-    --muted: #6b7a8c;        /* подписи, колонки таблицы заголовков */
-    --line: #dde4ec;         /* hairline-рамки */
-    --line-strong: #c7d2de;
-    --bg: #f1f4f8;           /* фон страницы */
-    --panel: #ffffff;        /* поверхности карточек */
-    --panel-alt: #f6f8fb;    /* чередование строк, панели фильтров */
-
-    --steel: #3d5a73;        /* основной акцент (кнопки, ссылки) */
-    --steel-dark: #2c4257;   /* шапка, наведение */
-    --steel-soft: #e6edf4;   /* подложки, активные элементы */
-    --steel-mist: #f2f6fa;
+    --ink: #1f2933;    --ink-soft: #3e4c59;    --muted: #6b7a8c;    --line: #dde4ec;    --line-strong: #c7d2de;
+    --bg: #f1f4f8;    --panel: #ffffff;    --panel-alt: #f6f8fb;
+    --steel: #3d5a73;    --steel-dark: #2c4257;    --steel-soft: #e6edf4;    --steel-mist: #f2f6fa;
 
     --ok: #4a7c59;
     --warn: #a8792f;
@@ -26,8 +11,6 @@
     --shadow: 0 1px 2px rgba(31, 41, 51, .05);
     --shadow-hover: 0 6px 18px rgba(44, 66, 87, .10);
 }
-
-/* ---------------------------------------------------------------- фон и текст */
 
 body {
     background: var(--bg);
@@ -42,8 +25,6 @@ a:hover { color: var(--steel-dark); text-decoration: underline; }
 .text-muted { color: var(--muted) !important; }
 main { min-height: 60vh; }
 
-/* ---------------------------------------------------------------- шапка сайта */
-
 .site-nav {
     background: var(--steel-dark);
     border-bottom: 3px solid var(--steel);
@@ -53,13 +34,8 @@ main { min-height: 60vh; }
     letter-spacing: .01em;
     color: #fff;
 }
-/* Меню: фиксированный одинаковый шаг между пунктами. Без white-space: nowrap
-   flex-элементы сжимаются до ширины самого длинного слова, подписи переносятся
-   («О центре» в две строки) и промежутки выглядят разными. */
 .site-nav .navbar-collapse { flex-wrap: nowrap; align-items: flex-start; }
 .site-nav .navbar-nav { flex-wrap: wrap; column-gap: 1.15rem; row-gap: .15rem; }
-/* Группа входа — отдельная колонка у правого края: nowrap у navbar-collapse не
-   даёт ей переехать на строку меню, align-items: flex-end держит общий правый край. */
 .site-nav .nav-auth {
     flex: 0 0 auto;
     flex-direction: column;
@@ -78,8 +54,6 @@ main { min-height: 60vh; }
 .site-nav .nav-link:focus { color: #fff; background: rgba(255, 255, 255, .08); }
 .site-nav .navbar-toggler { border-color: rgba(255, 255, 255, .35); }
 
-/* --------------------------------------------------------------- хлебные крошки */
-
 .breadcrumb-wrap {
     background: var(--steel-mist);
     border-bottom: 1px solid var(--line);
@@ -88,8 +62,6 @@ main { min-height: 60vh; }
 .breadcrumb-item a { color: var(--muted); }
 .breadcrumb-item a:hover { color: var(--steel); }
 .breadcrumb-item.active { color: var(--ink-soft); }
-
-/* --------------------------------------------------------------------- карточки */
 
 .card {
     background: var(--panel);
@@ -112,8 +84,6 @@ main { min-height: 60vh; }
     border-radius: var(--radius);
 }
 
-/* ---------------------------------------------------------------------- KPI-плитки */
-
 .kpi-card { border-top: 3px solid var(--steel); }
 .kpi-card .kpi-label {
     color: var(--muted);
@@ -123,8 +93,6 @@ main { min-height: 60vh; }
 }
 .kpi-card .kpi-value { font-size: 1.65rem; font-weight: 600; color: var(--ink); line-height: 1.2; }
 .kpi-card .kpi-note { color: var(--muted); font-size: .78rem; }
-
-/* ------------------------------------------------------------------------ таблицы */
 
 .table {
     --bs-table-bg: transparent;
@@ -147,8 +115,6 @@ main { min-height: 60vh; }
 }
 .table-responsive { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .table-responsive > .table { margin-bottom: 0; }
-
-/* ---------------------------------------------------------------- боковое меню */
 
 .cabinet-menu {
     background: var(--panel);
@@ -177,8 +143,6 @@ main { min-height: 60vh; }
     font-weight: 600;
 }
 
-/* --------------------------------------------------------------------- кнопки */
-
 .btn { border-radius: 7px; font-size: .88rem; }
 .btn-primary {
     --bs-btn-bg: var(--steel);
@@ -206,8 +170,6 @@ main { min-height: 60vh; }
 }
 .btn-link { --bs-btn-color: var(--steel); --bs-btn-hover-color: var(--steel-dark); }
 
-/* ------------------------------------------------------------------ формы и фильтры */
-
 .form-label, label { color: var(--ink-soft); font-size: .85rem; font-weight: 500; }
 .form-control, .form-select {
     border: 1px solid var(--line-strong);
@@ -222,8 +184,6 @@ main { min-height: 60vh; }
 .filter-bar, .bg-light { background: var(--panel-alt) !important; }
 .filter-bar { border: 1px solid var(--line) !important; border-radius: var(--radius); }
 .input-group-text { background: var(--steel-mist); border-color: var(--line-strong); color: var(--ink-soft); }
-
-/* ------------------------------------------------------- статусы и семантика хода */
 
 .badge { font-weight: 500; letter-spacing: .02em; }
 .text-bg-light { background: var(--steel-mist) !important; color: var(--ink-soft) !important; border: 1px solid var(--line); }
@@ -257,8 +217,6 @@ main { min-height: 60vh; }
 .list-group-item { border-color: var(--line); }
 .list-group-item.active { background: var(--steel); border-color: var(--steel); }
 
-/* --------------------------------------------------------------------- подвал */
-
 footer.site-footer {
     background: var(--steel-mist);
     border-top: 1px solid var(--line);
@@ -266,8 +224,6 @@ footer.site-footer {
     font-size: .82rem;
 }
 footer.site-footer a { color: var(--ink-soft); }
-
-/* --------------------------------------------------------------------- разные */
 
 .code-source {
     background: var(--panel-alt);
@@ -278,8 +234,6 @@ footer.site-footer a { color: var(--ink-soft); }
     font-size: .82em;
 }
 .chart-card { min-height: 220px; }
-/* Chart.js (responsive + maintainAspectRatio:false) берёт размер от родителя:
-   без position:relative и явной высоты блок растёт при каждом resize. */
 .chart-holder { position: relative; height: 260px; }
 .draft-flag {
     background: var(--steel-soft);

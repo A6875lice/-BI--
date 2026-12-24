@@ -1,9 +1,6 @@
-"""Модели общих подсистем: справочник статусов, новости сайта, обращения."""
 from django.db import models
 
-
 class Status(models.Model):
-    """Единый справочник статусов объектов процесса (п. 2.5.4, таблица statuses)."""
 
     ENTITY_CHOICES = [
         ("contract", "Договор"),
@@ -28,9 +25,7 @@ class Status(models.Model):
     def __str__(self):
         return f"{self.get_entity_type_display()}: {self.name}"
 
-
 class News(models.Model):
-    """Новостная лента публичного сайта (управляется администратором)."""
 
     title = models.CharField("Заголовок", max_length=200)
     short_description = models.CharField("Краткое описание", max_length=300, blank=True)
@@ -48,9 +43,7 @@ class News(models.Model):
     def __str__(self):
         return self.title
 
-
 class FeedbackMessage(models.Model):
-    """Обращение через форму обратной связи на публичном сайте."""
 
     name = models.CharField("Имя", max_length=100)
     email = models.EmailField("E-mail")
@@ -69,9 +62,7 @@ class FeedbackMessage(models.Model):
     def __str__(self):
         return f"{self.subject} ({self.email})"
 
-
 class CorporateRequest(models.Model):
-    """Заявка корпорации на обучение сотрудников (вход процесса, этап 1 TO BE)."""
 
     organization = models.CharField("Организация", max_length=150)
     inn = models.CharField("ИНН", max_length=12)

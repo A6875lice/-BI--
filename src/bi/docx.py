@@ -1,15 +1,4 @@
 # -*- coding: utf-8 -*-
-"""Формирование файлов .docx для выгрузки отчётных форм (ТЗ п. 1.7.4, экспорт документов).
-
-Документ строится из той же выборки, что и экран: служебная шапка (наименование
-формы, срез, кто и когда выпустил), одна таблица с жирной строкой заголовков и
-подпись источника показателей. Широкие формы (больше семи колонок) кладутся
-альбомной ориентацией, чтобы таблица читалась без переносов.
-
-Форматирование намеренно «ручное»: стиль таблицы Table Grid, жирный заголовок,
-без повтора шапки на следующей странице и без служебных стилей - документ должен
-выглядеть как обычный файл, сохранённый в редакторе.
-"""
 from datetime import date, datetime
 from decimal import Decimal
 from urllib.parse import quote
@@ -29,9 +18,7 @@ DOCX_CONTENT_TYPE = ("application/vnd.openxmlformats-officedocument"
 SIDE_MARGIN = Cm(1.5)
 MAX_COL_WIDTH = Cm(7)
 
-
 def _text(value):
-    """Значение ячейки в текст документа (типы приходят из провайдера формы)."""
     if value is None or value == "":
         return "—"
     if isinstance(value, datetime):
@@ -46,7 +33,6 @@ def _text(value):
         return str(value).rstrip("0").rstrip(".")
     return str(value)
 
-
 def _paragraph(doc, text, *, size=9, bold=False, italic=False, space_after=2):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(space_after)
@@ -56,10 +42,8 @@ def _paragraph(doc, text, *, size=9, bold=False, italic=False, space_after=2):
     run.italic = italic
     return p
 
-
 def build_document(*, title, columns, rows, subtitle="", slice_text="", source="",
                    author="", landscape=None):
-    """Возвращает готовый документ python-docx с одной таблицей формы."""
     doc = Document()
     wide = len(columns) > 7 if landscape is None else landscape
     section = doc.sections[0]
@@ -85,7 +69,6 @@ def build_document(*, title, columns, rows, subtitle="", slice_text="", source="
         table = doc.add_table(rows=1 + len(rows), cols=len(columns))
         table.style = "Table Grid"
         table.autofit = False
-        # ширины задаются в целых EMU: деление Length даёт float, а setter принимает только int
         usable = int(section.page_width - section.left_margin - section.right_margin)
         per_col = max(usable // max(len(columns), 1), int(Cm(1.4)))
         width = Emu(min(per_col, int(MAX_COL_WIDTH)))
@@ -110,9 +93,7 @@ def build_document(*, title, columns, rows, subtitle="", slice_text="", source="
         _paragraph(doc, "Источник показателей: %s" % source, size=8, italic=True, space_after=0)
     return doc
 
-
 def docx_response(*, filename, **kwargs):
-    """HttpResponse с готовым .docx в качестве вложения."""
     from io import BytesIO
 
     doc = build_document(**kwargs)

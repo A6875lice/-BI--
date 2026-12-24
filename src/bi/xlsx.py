@@ -1,11 +1,4 @@
 # -*- coding: utf-8 -*-
-"""Формирование файлов .xlsx для выгрузки отчётных форм (ТЗ п. 1.7.4, экспорт документов).
-
-Пишется один лист: служебная шапка (наименование формы, срез, кто и когда выпустил),
-затем строка заголовков столбцов и данные. Значения передаются уже типизированными
-(число, дата, строка), поэтому в Excel столбцы остаются числами и датами, а не
-текстом — выгрузку можно суммировать и фильтровать штатными средствами.
-"""
 from datetime import date, datetime
 from decimal import Decimal
 from urllib.parse import quote
@@ -27,13 +20,10 @@ THIN = Side(style="thin", color="BFC9D4")
 BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 MAX_WIDTH = 46
 
-
 def _sheet_name(name):
-    """Имя листа: не более 31 символа, без зарезервированных Excel символов."""
     for char in "[]:*?/\\'":
         name = name.replace(char, "-")
     return (name or "Лист1").strip()[:31] or "Лист1"
-
 
 def _put(ws, row, column, value, *, font=None, fill=None, number_format=None, align=None, border=None):
     cell = ws.cell(row=row, column=column, value=value)
@@ -49,7 +39,6 @@ def _put(ws, row, column, value, *, font=None, fill=None, number_format=None, al
         cell.border = border
     return cell
 
-
 TRANSLIT = {
     "А": "A", "Б": "B", "В": "V", "Г": "G", "Д": "D", "Е": "E", "Ё": "E", "Ж": "Zh",
     "З": "Z", "И": "I", "Й": "Y", "К": "K", "Л": "L", "М": "M", "Н": "N", "О": "O",
@@ -58,9 +47,7 @@ TRANSLIT = {
     "Я": "Ya",
 }
 
-
 def ascii_name(name):
-    """Латинический вариант имени файла: старые браузеры не читают filename*=UTF-8."""
     out = []
     for ch in name:
         up = ch.upper()
@@ -72,16 +59,12 @@ def ascii_name(name):
             out.append("_")
     return "".join(out)
 
-
 def _plain(value):
-    """Excel не принимает tz-aware datetime (USE_TZ=True) — переводим в локальное naive."""
     if isinstance(value, datetime) and value.tzinfo is not None:
         return timezone.localtime(value).replace(tzinfo=None)
     return value
 
-
 def _cell_style(value):
-    """Формат отображения: дата —ДД.ММ.ГГГГ, дробное — один знак после запятой."""
     if isinstance(value, datetime):
         return "DD.MM.YYYY HH:MM"
     if isinstance(value, date):
@@ -90,10 +73,8 @@ def _cell_style(value):
         return "#,##0.00"
     return None
 
-
 def build_workbook(*, title, columns, rows, subtitle="", slice_text="", source="",
                    author="", sheet=""):
-    """Возвращает готовый openpyxl.Workbook с одним листом формы."""
     wb = Workbook()
     ws = wb.active
     ws.title = _sheet_name(sheet or title)
@@ -156,9 +137,7 @@ def build_workbook(*, title, columns, rows, subtitle="", slice_text="", source="
     ws.freeze_panes = "A%d" % (head_row + 1)
     return wb
 
-
 def xlsx_response(*, filename, **kwargs):
-    """HttpResponse с готовым .xlsx и вложением для скачивания браузером."""
     from io import BytesIO
 
     wb = build_workbook(**kwargs)

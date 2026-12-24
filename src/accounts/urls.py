@@ -1,4 +1,3 @@
-"""URL-маршруты входа, регистрации и управления пользователями."""
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 

@@ -1,11 +1,4 @@
 # -*- coding: utf-8 -*-
-"""Реестр страниц АИС «Аналитика ДПО».
-
-Описание экранов системы (маршрут, роль, состав колонок, фильтры, источник данных)
-сосредоточено в одном месте: оно питает urls.py приложений, боковые меню кабинетов
-и шаблон-каркас page.html. Соответствует таблице 3.2 отчёта по практике и
-перечню отчётных форм (таблица 1.4а ТЗ, ред. 3 от 12.12.2026).
-"""
 
 MANAGER = "manager"
 CLIENT = "client"
@@ -27,7 +20,6 @@ ROLE_TITLES = {
     LISTENER: "Кабинет слушателя",
     ADMIN: "Панель администратора ресурса",
 }
-# Первая страница личного кабинета роли — цель перенаправления после входа
 CABINET_ENTRY = {
     MANAGER: "/manager/",
     CLIENT: "/client/",
@@ -37,7 +29,6 @@ CABINET_ENTRY = {
     None: "/",
 }
 
-# Общие наборы фильтров отчётных форм (таблица 1.4а)
 F_CLIENT = {"name": "client", "label": "Заказчик", "type": "select",
             "options": ["ООО «ОптТорг»", "АО «Север»"]}
 F_PROGRAM = {"name": "program", "label": "Программа", "type": "select",
@@ -49,7 +40,6 @@ F_CONTRACT = {"name": "contract", "label": "Договор", "type": "select",
 F_PERIOD = {"name": "period", "label": "Период", "type": "text", "placeholder": "01.09.2026 – 31.12.2026"}
 F_DATE = {"name": "as_of", "label": "Дата отсечения", "type": "date"}
 
-
 def page(key, app, path, name, role, kind, title, subtitle, columns=(), filters=(),
          kpi=(), source="", formats=(), note="", extra="", code=""):
     return {
@@ -59,9 +49,7 @@ def page(key, app, path, name, role, kind, title, subtitle, columns=(), filters=
         "formats": list(formats), "note": note, "extra": extra, "code": code,
     }
 
-
 PAGES = [
-    # ---------------- кабинет менеджера университета: ведение данных ----------------
     page("manager_dashboard", "contracts", "manager/", "manager_dashboard", MANAGER, "dashboard",
          "Сводный дашборд отчётности",
          "Контингент и этапы обучения по всем действующим договорам корпоративного обучения",
@@ -138,7 +126,6 @@ PAGES = [
          filters=(F_PERIOD,), source="teaching_assignments", formats=("xlsx",),
          note="источник показателей формы Р-М3"),
 
-    # ---------------- кабинет менеджера: отчётные формы Р-М1 … Р-М5 ----------------
     page("report_m1", "bi", "manager/progress/", "report_m1", MANAGER, "report",
          "Р-М1 · Сводный отчёт по договорам: контингент и этапы обучения",
          "Сколько слушателей находится на каждом из шести этапов; доля завершивших и отстающих",
@@ -198,7 +185,6 @@ PAGES = [
          filters=(F_CONTRACT, F_PERIOD), source="report_log, report_forms", formats=("docx", "xlsx"),
          code="ЖУР"),
 
-    # ---------------- кабинет корпорации-заказчика ----------------
     page("client_dashboard", "bi", "client/", "client_dashboard", CLIENT, "dashboard",
          "Дашборд организации", "Ход обучения сотрудников корпорации по договорам с Университетом",
          kpi=[{"label": "Договоров", "value": "—"}, {"label": "Сотрудников обучается", "value": "—"},
@@ -241,7 +227,6 @@ PAGES = [
          source="contracts, enrollments, learning_results, issued_documents (запросы № 4, 7)",
          formats=("docx", "xlsx"), note="форма служит основанием акта выполненных работ"),
 
-    # ---------------- кабинет слушателя ----------------
     page("listener_home", "training", "listener/", "listener_home", LISTENER, "dashboard",
          "Моя учёба", "Текущий этап, остаток программы и напоминания о контрольных сроках",
          kpi=[{"label": "Текущий этап", "value": "—"}, {"label": "Модулей пройдено", "value": "—"},
@@ -276,7 +261,6 @@ PAGES = [
          columns=("Программа", "Поток", "Договор", "Дата зачисления", "Статус"),
          source="enrollments, cohorts, contracts, programs"),
 
-    # ---------------- кабинет преподавателя: только ввод ----------------
     page("teacher_home", "training", "teacher/", "teacher_home", TEACHER, "list",
          "Мои потоки", "Перечень закреплённых потоков и слушателей",
          columns=("Поток", "Программа", "Договор", "Сроки", "Слушателей", "Не закрыто модулей"),
@@ -308,7 +292,6 @@ PAGES = [
          columns=("Слушатель", "Модуль 1", "Модуль 2", "Итоговая аттестация", "Подпись преподавателя"),
          source="learning_results, modules, enrollments", formats=("xlsx",), code="ВЕД"),
 
-    # ---------------- панель администратора ----------------
     page("admin_users", "accounts", "manager/admin/users/", "admin_users", ADMIN, "list",
          "Пользователи и роли", "Создание учётных записей, назначение ролей, блокировка",
          columns=("ФИО", "E-mail", "Роль", "Организация", "Создан", "Активен"),
@@ -347,13 +330,10 @@ PAGES = [
          source="db.sqlite3 / mysqldump", extra="backup"),
 ]
 
-
 def pages_of_app(app):
     return [p for p in PAGES if p["app"] == app]
 
-
 def user_role(user):
-    """Роль пользователя по группе Django; суперпользователь — администратор ресурса."""
     if not getattr(user, "is_authenticated", False):
         return None
     if user.is_superuser:
@@ -363,14 +343,10 @@ def user_role(user):
             return role
     return None
 
-
 def pages_of_role(role):
     return [p for p in PAGES if p["role"] == role]
 
-
 def menu_of_role(role):
-    """Пункты бокового меню кабинета: отчётные формы и ведение по своей роли."""
     return [("/" + p["path"].replace("<int:pk>", "1"), p["title"]) for p in pages_of_role(role)]
-
 
 BY_KEY = {p["key"]: p for p in PAGES}

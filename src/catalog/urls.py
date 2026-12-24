@@ -1,4 +1,3 @@
-"""URL-маршруты каталога программ и раздела для корпоративных заказчиков."""
 from django.urls import path
 
 from . import views
@@ -11,7 +10,6 @@ urlpatterns = [
     path("corporate/", views.corporate, name="corporate"),
 ]
 
-# экраны реестра, отнесённые к подсистеме каталога (пока нет)
 urlpatterns += [
     path(p["path"], page, {"key": p["key"]}, name=p["name"])
     for p in pages_of_app("catalog")

@@ -1,19 +1,8 @@
-"""Модели подсистемы обучения: контингент, потоки, прогресс, результаты, документы.
-
-Описание экранов и колонок отчётных форм — в core/registry.py; здесь только хранение
-данных, из которых BI-модуль считает показатели (контрольные запросы п. 2.5.4).
-"""
 from django.db import models
 
 from core.models import Status
 
-
 class ImportBatch(models.Model):
-    """Партия импорта списка слушателей из Excel (таблица import_batches).
-
-    Требование задания — доступ к файловой системе и построчная проверка: файл
-    сохраняется, результаты проверки хранятся для повторного просмотра.
-    """
 
     file_name = models.CharField("Файл", max_length=255)
     cohort_id = models.IntegerField("Поток (id)")
@@ -38,12 +27,9 @@ class ImportBatch(models.Model):
 
     @property
     def is_clean(self):
-        """Импорт прошёл без ошибок — слушателей можно зачислять на поток."""
         return self.error_rows == 0 and self.total_rows > 0
 
-
 class Teacher(models.Model):
-    """Преподаватель (тьютор) образовательной платформы (teachers)."""
 
     full_name = models.CharField("ФИО", max_length=150)
     degree = models.CharField("Учёная степень", max_length=100, blank=True)
@@ -60,9 +46,7 @@ class Teacher(models.Model):
     def __str__(self):
         return self.full_name
 
-
 class Listener(models.Model):
-    """Сотрудник корпорации, направленный на обучение (listeners)."""
 
     full_name = models.CharField("ФИО", max_length=150)
     birth_date = models.DateField("Дата рождения")
@@ -84,9 +68,7 @@ class Listener(models.Model):
     def __str__(self):
         return self.full_name
 
-
 class Cohort(models.Model):
-    """Поток (учебная группа) в разрезе программы и договора (cohorts)."""
 
     name = models.CharField("Название", max_length=100)
     program = models.ForeignKey(
@@ -116,9 +98,7 @@ class Cohort(models.Model):
     def __str__(self):
         return self.name
 
-
 class Enrollment(models.Model):
-    """Зачисление слушателя на поток (enrollments)."""
 
     listener = models.ForeignKey(
         Listener, verbose_name="Слушатель", on_delete=models.PROTECT, related_name="enrollments"
@@ -146,14 +126,7 @@ class Enrollment(models.Model):
     def __str__(self):
         return f"{self.listener} → {self.cohort}"
 
-
 class ProgressEvent(models.Model):
-    """Переход зачисления по этапу обучения (progress_events).
-
-    Унифицированная модель этапов: enrolled, access_granted, started,
-    module_passed, attested, document_issued — из неё считается воронка (запрос № 3)
-    и текущий этап в формах Р-С1, Р-Л1.
-    """
 
     STAGES = [
         ("enrolled", "зачислен"),
@@ -184,9 +157,7 @@ class ProgressEvent(models.Model):
     def __str__(self):
         return f"{self.enrollment_id}/{self.stage}"
 
-
 class LearningResult(models.Model):
-    """Результат по модулю; пересдача — отдельная строка (learning_results)."""
 
     enrollment = models.ForeignKey(
         Enrollment, verbose_name="Зачисление", on_delete=models.CASCADE, related_name="results"
@@ -217,9 +188,7 @@ class LearningResult(models.Model):
     def __str__(self):
         return f"{self.enrollment_id}/{self.module_id}·{self.attempt}"
 
-
 class TeachingAssignment(models.Model):
-    """Закрепление преподавателя за потоком/модулем (teaching_assignments)."""
 
     teacher = models.ForeignKey(
         Teacher, verbose_name="Преподаватель", on_delete=models.PROTECT, related_name="assignments"
@@ -244,9 +213,7 @@ class TeachingAssignment(models.Model):
     def __str__(self):
         return f"{self.teacher} — {self.cohort}"
 
-
 class IssuedDocument(models.Model):
-    """Выдаваемый документ о квалификации (issued_documents)."""
 
     DOC_TYPES = [
         ("удостоверение о повышении квалификации", "удостоверение о повышении квалификации"),

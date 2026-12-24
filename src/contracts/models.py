@@ -1,15 +1,8 @@
-"""Модели подсистемы заказчика: организации-заказчики и договоры как разрез отчётности.
-
-Договор — справочный объект (п. 1.7.3 ТЗ): счета и оплаты в систему не вводятся,
-он служит только разрезов агрегации отчётных форм Р-М1, Р-С1…Р-С3.
-"""
 from django.db import models
 
 from core.models import Status
 
-
 class CorporateClient(models.Model):
-    """Организация-заказчик корпоративного обучения (corporate_clients)."""
 
     name = models.CharField("Наименование", max_length=150)
     inn = models.CharField("ИНН", max_length=10, unique=True)
@@ -30,9 +23,7 @@ class CorporateClient(models.Model):
     def __str__(self):
         return self.name
 
-
 class Contract(models.Model):
-    """Договор на корпоративное обучение (contracts)."""
 
     contract_number = models.CharField("Номер", max_length=30, unique=True)
     client = models.ForeignKey(

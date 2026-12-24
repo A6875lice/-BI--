@@ -1,6 +1,4 @@
-"""Контекст, доступный во всех шаблонах: роль пользователя и ссылка его кабинета."""
 from .registry import CABINET_ENTRY, ROLE_TITLES, pages_of_role, user_role
-
 
 def user_context(request):
     role = user_role(request.user)

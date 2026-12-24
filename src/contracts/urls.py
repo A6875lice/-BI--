@@ -1,4 +1,3 @@
-"""URL-маршруты подсистемы заказчиков и договоров (реестровые экраны из core/registry.py)."""
 from django.urls import path
 
 from core.pages import page

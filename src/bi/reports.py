@@ -1,25 +1,4 @@
 # -*- coding: utf-8 -*-
-"""Провайдеры данных отчётных форм (BI-модуль, п. 1.4 и п. 2.5.4 ТЗ).
-
-На каждый ключ страницы реестра здесь лежит функция, которая по параметрам среза
-и роли пользователя возвращает колонки и строки формы. Один и тот же набор данных
-показывается на экране и выгружается в .xlsx, поэтому значения в файле и на
-странице не расходятся (тест ТК-32).
-
-Правила расчёта повторяют контрольные запросы п. 2.5.4 отчёта: запрос № 3
-(воронка этапов), № 4 и № 7 (завершаемость), № 5 (динамика наборов), № 6
-(средний балл), № 8 (нагрузка преподавателей: часы агрегируются по
-`teaching_assignments` до соединения с зачислениями, иначе суммы завышаются),
-запрос № 8а (своевременность выдачи документов).
-
-Признак отставания (столбец «Отставание» в Р-С1 и «Доля отстающих» в Р-М1):
-зачисление активно (статус «зачислен» или «обучается») и при этом либо не закрыт
-ни один модуль, хотя поток идёт 14 дней и больше, либо доля закрытых модулей
-отстаёт от прошедшей доли срока потока более чем на 25 процентных пунктов.
-
-Значения возвращаются типизированными (date, int, float, None): экран форматирует
-их фильтром `display_cell`, а .xlsx получает настоящие даты и числа.
-"""
 import re
 from datetime import date, datetime
 
@@ -42,32 +21,22 @@ MONTHS_RU = {
 }
 
 PROVIDERS = {}
-# Страницы, провайдер которых принимает идентификатор объекта из маршрута.
 PK_PAGES = {"teacher_gradesheet"}
 
-
 def provider(key):
-    """Регистрация провайдера данных страницы реестра."""
     def decorator(func):
         PROVIDERS[key] = func
         return func
     return decorator
 
-
 def form_code_of(title):
-    """Код формы из заголовка страницы: «Р-М1 · Сводный отчёт…» → «Р-М1»."""
     return title.split("·")[0].strip() if "·" in title else ""
 
-
 def form_title_of(code):
-    """Наименование формы по коду — из реестра страниц (справочник report_forms пуст)."""
     for spec in PAGES:
         if form_code_of(spec["title"]) == code:
             return spec["title"].split("·", 1)[1].strip()
     return "—"
-
-
-# ---------------------------------------------------------------- срез и доступ
 
 def _as_date(value):
     for fmt in ("%Y-%m-%d", "%d.%m.%Y"):
@@ -77,9 +46,7 @@ def _as_date(value):
             continue
     return None
 
-
 def parse_slice(request):
-    """Параметры среза из строки запроса — фильтры формы (таблица 1.4а ТЗ)."""
     get = request.GET
 
     def text(name):
@@ -103,9 +70,7 @@ def parse_slice(request):
         "period": period,
     }
 
-
 def slice_text(sl, scope_note=""):
-    """Человекочитаемое описание среза: подписывает файл и попадает в журнал."""
     parts = []
     if scope_note:
         parts.append(scope_note)
@@ -121,9 +86,7 @@ def slice_text(sl, scope_note=""):
     parts.append("дата отсечения: %s" % sl["as_of"].strftime("%d.%m.%Y"))
     return "; ".join(parts)
 
-
 def scope_and_filter(request, sl, cohort_pk=None):
-    """Выборка зачислений: сначала право роли, затем параметры среза."""
     qs = Enrollment.objects.select_related(
         "listener__client", "cohort__program", "cohort__contract__client",
         "cohort__teacher", "status",
@@ -164,15 +127,7 @@ def scope_and_filter(request, sl, cohort_pk=None):
     qs = qs.filter(enroll_date__lte=sl["as_of"])
     return list(qs.order_by("cohort__name", "listener__full_name")), role
 
-
-# --------------------------------------------------------- расчёт показателей
-
 def enrich(enrollments, as_of):
-    """Показатели по каждому зачислению: этап, модули, результаты, документы.
-
-    Связанные таблицы читаются одним запросом на таблицу (N+1 только за модулями
-    программы — справочник маленький).
-    """
     ids = [e.pk for e in enrollments]
     events = ProgressEvent.objects.filter(enrollment_id__in=ids, event_date__lte=as_of) \
         .values("enrollment_id", "stage", "event_date")
@@ -200,7 +155,7 @@ def enrich(enrollments, as_of):
         stages = {row["stage"] for row in evs}
         rows = res_by.get(e.pk, [])
         last_attempt = {}
-        for row in rows:                       # пересдача важнее первой попытки
+        for row in rows:
             last_attempt[row["module_id"]] = row
         passed = sum(1 for row in last_attempt.values() if row["status__name"] == "зачтено")
         grades = [row["grade"] for row in rows if row["grade"] is not None]
@@ -229,7 +184,6 @@ def enrich(enrollments, as_of):
         })
     return out
 
-
 def _is_lagging(enrollment, passed, total, as_of):
     if enrollment.status.name not in ACTIVE_STATUSES or not total:
         return False
@@ -240,30 +194,22 @@ def _is_lagging(enrollment, passed, total, as_of):
         return True
     return (passed / total) < (elapsed / span) - 0.25
 
-
 def _pct(part, whole):
     return round(part / whole * 100, 1) if whole else 0.0
-
 
 def _fmt(d):
     return d.strftime("%d.%m.%Y") if d else None
 
-
 def _stage_counts(facts):
     return [sum(1 for row in facts if stage in row["stages"]) for stage in STAGE_ORDER]
-
 
 def _chart(title, key, counts):
     return {"title": title, "chart_id": "chart_%s" % key, "type": "bar",
             "color": "#0d6efd", "labels": [STAGE_LABELS[s] for s in STAGE_ORDER],
             "values": counts}
 
-
-# ============================================================ Р-М1 … Р-М5
-
 @provider("report_m1")
 def report_m1(request, sl):
-    """Р-М1 · Сводный отчёт по договорам: контингент и этапы обучения."""
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
 
@@ -305,10 +251,8 @@ def report_m1(request, sl):
         "chart": _chart("Распределение слушателей по этапам обучения", "report_m1", _stage_counts(facts)),
     }
 
-
 @provider("report_m2")
 def report_m2(request, sl):
-    """Р-М2 · Реестр выдаваемых документов и задержка выдачи (запрос № 8а)."""
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
 
@@ -337,18 +281,14 @@ def report_m2(request, sl):
             ])
     return {"columns": columns, "rows": rows, "chart": None}
 
-
 @provider("report_m3")
 def report_m3(request, sl):
-    """Р-М3 · Нагрузка преподавателей за период (запрос № 8)."""
     period = sl["period"] if re.fullmatch(r"\d{4}-\d{2}", sl["period"] or "") \
         else datetime.now().strftime("%Y-%m")
     assignments = TeachingAssignment.objects.filter(Q(period=period) | Q(period__isnull=True))
     if sl["teacher"]:
         assignments = assignments.filter(teacher__full_name=sl["teacher"])
 
-    # слушатели — отдельным подсчётом, чтобы присоединение зачислений
-    # не размножало строки назначений (дефект BR-05)
     listeners = (Enrollment.objects.filter(cohort__teacher_id__isnull=False)
                  .values("cohort__teacher_id").annotate(cnt=Count("id")))
     listeners_by_teacher = {row["cohort__teacher_id"]: row["cnt"] for row in listeners}
@@ -369,10 +309,8 @@ def report_m3(request, sl):
         ])
     return {"columns": columns, "rows": rows, "note": "период: %s" % period, "chart": None}
 
-
 @provider("report_m4")
 def report_m4(request, sl):
-    """Р-М4 · Ведомость результатов: матрица «слушатель × модуль» (запросы № 2, 6)."""
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
     widest = max(facts, key=lambda row: row["modules_total"], default=None)
@@ -402,10 +340,8 @@ def report_m4(request, sl):
             ])
     return {"columns": columns, "rows": rows, "chart": None}
 
-
 @provider("report_m5")
 def report_m5(request, sl):
-    """Р-М5 · Динамика наборов и завершаемости по месяцам (запросы № 5, 9)."""
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
 
@@ -439,12 +375,8 @@ def report_m5(request, sl):
     return {"columns": columns, "rows": rows, "chart": None,
             "note": "часы преподавателей — по потокам, начатым в этом месяце"}
 
-
-# ==================================================== Р-С1 … Р-С3 (заказчик)
-
 @provider("report_c1")
 def report_c1(request, sl):
-    """Р-С1 · Ход обучения сотрудников организации (самообслуживание заказчика)."""
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
 
@@ -482,10 +414,8 @@ def report_c1(request, sl):
         "chart": _chart("Этапы обучения сотрудников организации", "report_c1", _stage_counts(facts)),
     }
 
-
 @provider("report_c2")
 def report_c2(request, sl):
-    """Р-С2 · Выданные документы о квалификации сотрудников организации."""
     enrollments, _ = scope_and_filter(request, sl)
     docs = (IssuedDocument.objects.filter(enrollment__in=enrollments)
             .select_related("enrollment__listener", "enrollment__cohort__program")
@@ -501,10 +431,8 @@ def report_c2(request, sl):
         doc.doc_type, doc.doc_number, doc.send_date,
     ] for doc in docs], "chart": None}
 
-
 @provider("report_c3")
 def report_c3(request, sl):
-    """Р-С3 · Сводный отчёт по договору к закрытию периода (запросы № 4, 7)."""
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
 
@@ -542,12 +470,8 @@ def report_c3(request, sl):
         ]
     return {"columns": columns, "rows": rows, "chart": None}
 
-
-# =============================================== Р-Л1, Р-Л3 (кабинет слушателя)
-
 @provider("report_l1")
 def report_l1(request, sl):
-    """Р-Л1 · Мой прогресс по программе: что пройдено, что осталось (запросы № 2, 6)."""
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
 
@@ -598,10 +522,8 @@ def report_l1(request, sl):
                 else "Отставаний от планового графика потока нет",
     }
 
-
 @provider("report_l3")
 def report_l3(request, sl):
-    """Р-Л3 · Мои документы о квалификации: статус оформления и выдачи."""
     enrollments, _ = scope_and_filter(request, sl)
     docs = (IssuedDocument.objects.filter(enrollment__in=enrollments)
             .select_related("enrollment__cohort__program")
@@ -617,15 +539,8 @@ def report_l3(request, sl):
     ] for doc in docs]
     return {"columns": columns, "rows": rows, "chart": None}
 
-
 @provider("report_l2")
 def report_l2(request, sl):
-    """Р-Л2 · Мои результаты: оценки, посещаемость и история попыток (запрос № 6).
-
-    Пересдачи хранятся отдельными строками `learning_results`, поэтому каждая
-    попытка показывается своей строкой; итоговая аттестация добавляется
-    отдельной строкой по зачислению.
-    """
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
 
@@ -646,8 +561,6 @@ def report_l2(request, sl):
                 res["completion_date"],
                 res["status__name"],
             ])
-        # отдельная строка об итоговой аттестации нужна только там, где аттестация
-        # не является учебным модулем: иначе она дублировала бы строку модуля
         exam_module = any(m.title.strip().lower() == "итоговая аттестация" for m in module_of.values())
         if not exam_module:
             rows.append([
@@ -678,12 +591,8 @@ def report_l2(request, sl):
         "note": "справка о результатах формируется по всем попыткам, включая незачтённые",
     }
 
-
-# ================================================== ведомость преподавателя
-
 @provider("teacher_gradesheet")
 def teacher_gradesheet(request, sl, cohort_pk=None):
-    """Ведомость потока (предпросмотр) — выгрузка для сверки с менеджером."""
     cohort = Cohort.objects.filter(pk=cohort_pk).select_related("program", "teacher").first()
     if cohort is None:
         return {"columns": ("Слушатель",), "rows": [], "note": "поток не найден", "chart": None}
@@ -716,9 +625,6 @@ def teacher_gradesheet(request, sl, cohort_pk=None):
         "chart": None,
     }
 
-
-# ================================================= журналы выпущенных форм
-
 def _journal(request, sl):
     logs = ReportLog.objects.select_related("user", "form").order_by("-created_at")
     if sl["date_from"]:
@@ -730,10 +636,8 @@ def _journal(request, sl):
         logs = logs.filter(user_id=user.id)
     return list(logs[:500])
 
-
 @provider("manager_reports")
 def manager_reports(request, sl):
-    """Экспорт отчётов и журнал выпущенных форм."""
     rows = [[log.created_at, log.user.username, log.report_type,
              log.form.title if log.form else form_title_of(log.report_type),
              log.params or "все данные", log.file_format]
@@ -741,10 +645,8 @@ def manager_reports(request, sl):
     return {"columns": ("Дата", "Пользователь", "Код формы", "Наименование",
                         "Параметры среза", "Формат"), "rows": rows, "chart": None}
 
-
 @provider("admin_report_log")
 def admin_report_log(request, sl):
-    """Журнал сформированных отчётов в панели администратора."""
     rows = [[log.created_at, log.user.username,
              ROLE_TITLES.get(user_role(log.user), "—"), log.report_type,
              log.params or "все данные", log.file_format]

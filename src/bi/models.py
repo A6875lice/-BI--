@@ -1,13 +1,6 @@
-"""Модели BI-модуля: справочник отчётных форм и журнал их выпусков."""
 from django.db import models
 
-
 class ReportForm(models.Model):
-    """Справочник отчётных форм (таблица report_forms, п. 2.5.4).
-
-    Меню личных кабинетов, права доступа и журнал выпусков строятся по этому
-    справочнику, поэтому перечень форм не «зашит» в шаблоны и представления.
-    """
 
     ROLE_CHOICES = [
         ("manager", "Менеджер университета"),
@@ -31,9 +24,7 @@ class ReportForm(models.Model):
     def __str__(self):
         return f"{self.form_code} {self.title}"
 
-
 class ReportLog(models.Model):
-    """Журнал сформированных отчётов (таблица report_log, п. 2.5.4)."""
 
     user = models.ForeignKey(
         "auth.User", verbose_name="Пользователь", on_delete=models.PROTECT,

@@ -1,4 +1,3 @@
-"""URL-маршруты общих страниц (публичная часть) и экранов app=core из реестра."""
 from django.urls import path
 
 from . import views

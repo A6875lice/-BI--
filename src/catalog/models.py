@@ -1,10 +1,7 @@
-"""Модели каталога: программы ДПО и их учебные модули (п. 2.5.2)."""
 from django.db import models
 from core.models import Status
 
-
 class Program(models.Model):
-    """Программа дополнительного профессионального образования (programs)."""
 
     code = models.CharField("Шифр", max_length=20, unique=True)
     title = models.CharField("Название", max_length=200)
@@ -33,9 +30,7 @@ class Program(models.Model):
     def is_actual(self):
         return self.status.name == "актуальна"
 
-
 class Module(models.Model):
-    """Учебный модуль программы (modules)."""
 
     program = models.ForeignKey(
         Program, verbose_name="Программа", on_delete=models.CASCADE, related_name="modules"

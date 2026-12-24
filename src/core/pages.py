@@ -1,14 +1,4 @@
 # -*- coding: utf-8 -*-
-"""Представления реестровых страниц системы (кабинеты ролей).
-
-Состав экранов, их заголовки, фильтры и колонки описаны в core/registry.py —
-отсюда же строятся маршруты (urls.py приложений) и боковые меню кабинетов,
-чтобы описание экрана и его реализация не расходились.
-
-Наполнение отчётных форм считается в bi/reports.py: одна и та же выборка уходит
-в таблицу на экране и в файл .xlsx, который выдаёт параметр `?export=xlsx`
-(кнопка «Экспорт»). Каждый выпуск записывается в журнал report_log.
-"""
 import json
 from datetime import date
 from functools import wraps
@@ -29,8 +19,6 @@ from training.models import Cohort, IssuedDocument, Teacher
 from .registry import BY_KEY, ROLE_TITLES, menu_of_role, user_role
 from .templatetags.ais import display_cell
 
-# Варианты выпадающих фильтров берём из справочников, чтобы в списке были только
-# те значения, которые действительно есть в базе (иначе фильтр «не найдёт» срез).
 FILTER_CHOICES = {
     "client": lambda: list(CorporateClient.objects.values_list("name", flat=True)),
     "program": lambda: list(Program.objects.filter(cohorts__isnull=False)
@@ -41,9 +29,7 @@ FILTER_CHOICES = {
     "doc_type": lambda: list(IssuedDocument.objects.values_list("doc_type", flat=True).distinct()),
 }
 
-
 def role_view(view):
-    """Проверка роли выполняемого экрана: чужая страница — отказ 403."""
     @wraps(view)
     @login_required
     def wrapper(request, key, *args, **kwargs):
@@ -60,9 +46,7 @@ def role_view(view):
 
     return wrapper
 
-
 def _filters(spec, sl):
-    """Список фильтров экрана: варианты из базы и уже выбранные значения."""
     out = []
     for item in spec["filters"]:
         f = dict(item)
@@ -76,10 +60,8 @@ def _filters(spec, sl):
         out.append(f)
     return out
 
-
 @role_view
 def page(request, spec, pk=None):
-    """Каркасный экран кабинета: заголовок, фильтры, показатели, таблица данных."""
     sl = parse_slice(request)
     provider = PROVIDERS.get(spec["key"])
     data = None
@@ -104,8 +86,6 @@ def page(request, spec, pk=None):
     kpi = [dict(item, value=display_cell(item.get("value"))) for item in kpi_src]
 
     chart = None
-    # провайдер может явно запретить диаграмму («chart»: None) — тогда служебный
-    # нулевой график не показывается: на форме с данными он выглядел бы показателем
     raw_chart = data.get("chart") if data else None
     chart_declared = bool(data) and "chart" in data
     if raw_chart:
@@ -140,7 +120,6 @@ def page(request, spec, pk=None):
         "can_export": can_export,
         "export_urls": {f: "%s?%sexport=%s" % (request.path, base, f) for f in export_formats},
         "draft_note": data.get("note") if data and data.get("note") else spec["note"],
-        # на наполненной форме примечание — расчётный факт, а не пометка о каркасе
         "note_label": "Примечание" if data else "Контур экрана",
         "extra": spec["extra"],
         "object_pk": pk,
@@ -156,9 +135,7 @@ def page(request, spec, pk=None):
     }
     return render(request, "core/page.html", context)
 
-
 def _export(request, spec, data, slice_note, fmt="xlsx"):
-    """Выдача файла формы (.xlsx или .docx) по выборке экрана и запись в report_log."""
     code = spec.get("code") or form_code_of(spec["title"]) or spec["key"]
     ReportLog.objects.create(
         user=request.user,
