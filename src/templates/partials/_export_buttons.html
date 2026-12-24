@@ -1,4 +1,9 @@
 <div class="d-flex flex-wrap align-items-center gap-2 export-actions">
-    <a class="btn btn-sm btn-primary" href="{{ export_href }}">Экспорт (.xlsx)</a>
+    {% if "xlsx" in export_urls %}
+        <a class="btn btn-sm btn-primary" href="{{ export_urls.xlsx }}">Экспорт (.xlsx)</a>
+    {% endif %}
+    {% if "docx" in export_urls %}
+        <a class="btn btn-sm btn-outline-primary" href="{{ export_urls.docx }}">Экспорт (.docx)</a>
+    {% endif %}
     <span class="small text-muted">Выпуск формы фиксируется в журнале <code>report_log</code></span>
 </div>

@@ -178,7 +178,7 @@ def enrich(enrollments, as_of):
         .values("enrollment_id", "stage", "event_date")
     results = LearningResult.objects.filter(enrollment_id__in=ids,
                                            completion_date__lte=as_of) \
-        .values("enrollment_id", "module_id", "attempt", "grade",
+        .values("enrollment_id", "module_id", "attempt", "grade", "attendance",
                 "status__name", "completion_date") \
         .order_by("enrollment_id", "module_id", "attempt")
     docs = IssuedDocument.objects.filter(enrollment_id__in=ids) \
@@ -616,6 +616,63 @@ def report_l3(request, sl):
         "выдан" if doc.send_date else "оформлен, ожидает выдачи",
     ] for doc in docs]
     return {"columns": columns, "rows": rows, "chart": None}
+
+
+@provider("report_l2")
+def report_l2(request, sl):
+    """Р-Л2 · Мои результаты: оценки, посещаемость и история попыток (запрос № 6).
+
+    Пересдачи хранятся отдельными строками `learning_results`, поэтому каждая
+    попытка показывается своей строкой; итоговая аттестация добавляется
+    отдельной строкой по зачислению.
+    """
+    enrollments, _ = scope_and_filter(request, sl)
+    facts = enrich(enrollments, sl["as_of"])
+
+    columns = ("Программа", "Модуль", "Оценка", "Посещаемость", "Попытка",
+               "Дата сдачи", "Статус")
+    rows = []
+    for row in facts:
+        e = row["enrollment"]
+        module_of = {m.pk: m for m in e.cohort.program.modules.all()}
+        for res in sorted(row["results"], key=lambda r: (r["module_id"], r["attempt"])):
+            m = module_of.get(res["module_id"])
+            rows.append([
+                e.cohort.program.title,
+                "%d. %s" % (m.seq_num, m.title) if m else "модуль id %s" % res["module_id"],
+                res["grade"],
+                res["attendance"],
+                res["attempt"],
+                res["completion_date"],
+                res["status__name"],
+            ])
+        rows.append([
+            e.cohort.program.title,
+            "Итоговая аттестация",
+            row["avg_grade"],
+            None,
+            sum(1 for r in row["results"] if r["attempt"] > 1) + 1,
+            row["attest_date"],
+            "зачтено" if "attested" in row["stages"] else "не зачтена",
+        ])
+
+    grades = [g for row in facts for g in row["grades"]]
+    resold = sum(1 for row in facts for r in row["results"] if r["attempt"] > 1)
+    return {
+        "columns": columns,
+        "rows": rows,
+        "kpi": [
+            {"label": "Зачтено модулей", "value": sum(
+                1 for row in facts for r in row["module_results"].values()
+                if r["status__name"] == "зачтено")},
+            {"label": "Пересдач", "value": resold},
+            {"label": "Средний балл", "value": round(sum(grades) / len(grades), 2) if grades else None},
+            {"label": "Итоговая аттестация", "value": "зачтена" if any(
+                "attested" in row["stages"] for row in facts) else "не зачтена"},
+        ],
+        "chart": None,
+        "note": "справка о результатах формируется по всем попыткам, включая незачтённые",
+    }
 
 
 # ================================================== ведомость преподавателя

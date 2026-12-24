@@ -18,6 +18,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
 
+from bi.docx import docx_response
 from bi.models import ReportForm, ReportLog
 from bi.reports import PK_PAGES, PROVIDERS, form_code_of, parse_slice, slice_text
 from bi.xlsx import xlsx_response
@@ -85,15 +86,17 @@ def page(request, spec, pk=None):
     if provider:
         data = (provider(request, sl, cohort_pk=pk) if spec["key"] in PK_PAGES
                 else provider(request, sl))
-    can_export = bool(data) and "xlsx" in spec["formats"]
+    export_formats = [f for f in ("xlsx", "docx") if data and f in spec["formats"]]
+    can_export = bool(export_formats)
     slice_note = slice_text(sl)
 
-    if request.GET.get("export") == "xlsx":
-        if not can_export:
-            messages.warning(request, "Выгрузка в .xlsx для экрана «%s» не настроена."
-                             % spec["title"])
+    wanted = request.GET.get("export")
+    if wanted:
+        if wanted not in export_formats:
+            messages.warning(request, "Выгрузка в .%s для экрана «%s» не настроена."
+                             % (wanted, spec["title"]))
             return redirect(request.path)
-        return _export(request, spec, data, slice_note)
+        return _export(request, spec, data, slice_note, wanted)
 
     columns = data["columns"] if data else spec["columns"]
     rows = data["rows"] if data else []
@@ -122,7 +125,7 @@ def page(request, spec, pk=None):
 
     params = request.GET.copy()
     params.pop("export", None)
-    query = ("%s&" % params.urlencode() if params else "") + "export=xlsx"
+    base = ("%s&" % params.urlencode() if params else "")
 
     context = {
         "spec": spec,
@@ -133,9 +136,9 @@ def page(request, spec, pk=None):
         "kpi": kpi,
         "rows": rows,
         "data_source": spec["source"],
-        "formats": ["xlsx"] if can_export else [],
+        "formats": export_formats,
         "can_export": can_export,
-        "export_href": "%s?%s" % (request.path, query),
+        "export_urls": {f: "%s?%sexport=%s" % (request.path, base, f) for f in export_formats},
         "draft_note": data.get("note") if data and data.get("note") else spec["note"],
         # на наполненной форме примечание — расчётный факт, а не пометка о каркасе
         "note_label": "Примечание" if data else "Контур экрана",
@@ -154,22 +157,19 @@ def page(request, spec, pk=None):
     return render(request, "core/page.html", context)
 
 
-def _export(request, spec, data, slice_note):
-    """Выдача .xlsx по выборке экрана и запись выпуска в журнал report_log."""
+def _export(request, spec, data, slice_note, fmt="xlsx"):
+    """Выдача файла формы (.xlsx или .docx) по выборке экрана и запись в report_log."""
     code = spec.get("code") or form_code_of(spec["title"]) or spec["key"]
     ReportLog.objects.create(
         user=request.user,
         form=ReportForm.objects.filter(form_code=code).first(),
         report_type=code,
-        file_format="xlsx",
+        file_format=fmt,
         params=slice_note[:500],
     )
-    filename = "%s_%s.xlsx" % (code, date.today().isoformat())
-    return xlsx_response(
-        filename=filename,
+    common = dict(
         title=spec["title"],
         subtitle=spec["subtitle"],
-        sheet=code,
         columns=list(data["columns"]),
         rows=data["rows"],
         slice_text=slice_note,
@@ -177,3 +177,7 @@ def _export(request, spec, data, slice_note):
         author="пользователь %s (%s)" % (request.user.get_username(),
                                         ROLE_TITLES.get(user_role(request.user), "—")),
     )
+    filename = "%s_%s.%s" % (code, date.today().isoformat(), fmt)
+    if fmt == "docx":
+        return docx_response(filename=filename, **common)
+    return xlsx_response(filename=filename, sheet=code, **common)

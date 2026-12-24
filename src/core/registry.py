@@ -260,8 +260,9 @@ PAGES = [
     page("report_l2", "bi", "listener/results/", "report_l2", LISTENER, "report",
          "Р-Л2 · Мои результаты",
          "Оценки и посещаемость по модулям, итоговая аттестация, история попыток",
-         columns=("Модуль", "Оценка", "Посещаемость", "Попытка", "Дата сдачи", "Статус"),
-         source="learning_results, modules", formats=("docx",),
+         columns=("Программа", "Модуль", "Оценка", "Посещаемость", "Попытка",
+                  "Дата сдачи", "Статус"),
+         source="learning_results, modules", formats=("docx",), code="Р-Л2",
          note="выгружается справка о результатах"),
 
     page("report_l3", "bi", "listener/documents/", "report_l3", LISTENER, "report",
