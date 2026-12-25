@@ -27,8 +27,10 @@ from decimal import Decimal
 
 GRADE_RULES = {"grade": [MinValueValidator(2, "Балл ниже 2 не допускается"),
                          MaxValueValidator(5, "Балл выше 5 не допускается")],
-               "attendance": [MinValueValidator(Decimal("0"), "Посещаемость не может быть отрицательной"),
-                              MaxValueValidator(Decimal("100"), "Посещаемость не может превышать 100%")]}
+               "attendance": [MinValueValidator(Decimal("0"),
+                                                "Посещаемость не может быть отрицательной"),
+                              MaxValueValidator(Decimal("100"),
+                                                "Посещаемость указывается в процентах от 0 до 100")]}
 
 
 class UserRecordForm(Form):

@@ -69,7 +69,7 @@ class FeedbackMessage(models.Model):
 class CorporateRequest(models.Model):
 
     organization = models.CharField("Организация", max_length=150)
-    inn = models.CharField("ИНН", max_length=12)
+    inn = models.CharField("ИНН (уточняется менеджером)", max_length=12, blank=True, default="")
     contact_person = models.CharField("Контактное лицо", max_length=100)
     email = models.EmailField("E-mail")
     phone = models.CharField("Телефон", max_length=20, blank=True)
