@@ -1,13 +1,26 @@
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncMonth
 
 from accounts.models import client_of, listener_of, teacher_of
-from bi.models import ReportLog
+from bi.models import ReportForm, ReportLog
+from catalog.models import Program
+from core.models import News, Status
 from core.registry import ADMIN, CLIENT, LISTENER, MANAGER, PAGES, ROLE_TITLES, TEACHER, user_role
-from training.models import Cohort, Enrollment, IssuedDocument, LearningResult, ProgressEvent, TeachingAssignment
+from contracts.models import Contract, CorporateClient
+from training.models import (
+    Cohort,
+    Enrollment,
+    ImportBatch,
+    IssuedDocument,
+    LearningResult,
+    Listener,
+    ProgressEvent,
+    Teacher,
+    TeachingAssignment,
+)
 
 ACTIVE_STATUSES = ("зачислен", "обучается")
 DONE_STATUS = "завершил"
@@ -20,7 +33,9 @@ MONTHS_RU = {
 }
 
 PROVIDERS = {}
-PK_PAGES = {"teacher_gradesheet"}
+PK_PAGES = {"teacher_gradesheet", "manager_client_detail", "manager_contract_detail",
+            "manager_cohort_detail", "client_contract_detail", "teacher_cohort",
+            "teacher_results", "teacher_exam"}
 
 
 def provider(key):
@@ -72,6 +87,10 @@ def parse_slice(request):
         "date_to": _as_date(bounds[1]) if len(bounds) > 1 else None,
         "as_of": as_of,
         "period": period,
+        "q": text("q"),
+        "role": text("role"),
+        "entity_type": text("entity_type"),
+        "user": text("user"),
     }
 
 
@@ -81,7 +100,8 @@ def slice_text(sl, scope_note=""):
         parts.append(scope_note)
     for key, label in (("contract", "договор"), ("client", "заказчик"), ("program", "программа"),
                        ("cohort", "поток"), ("teacher", "преподаватель"),
-                       ("doc_type", "тип документа"), ("year", "год"), ("period", "период")):
+                       ("doc_type", "тип документа"), ("year", "год"), ("period", "период"),
+                       ("entity_type", "тип объекта"), ("role", "роль"), ("q", "поиск")):
         if sl.get(key):
             parts.append("%s: %s" % (label, sl[key]))
     if sl.get("date_from"):
@@ -222,8 +242,6 @@ def _chart(title, key, counts):
 
 
 @provider("report_m1")
-
-
 def report_m1(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -268,8 +286,6 @@ def report_m1(request, sl):
 
 
 @provider("report_m2")
-
-
 def report_m2(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -301,8 +317,6 @@ def report_m2(request, sl):
 
 
 @provider("report_m3")
-
-
 def report_m3(request, sl):
     period = sl["period"] if re.fullmatch(r"\d{4}-\d{2}", sl["period"] or "") \
         else datetime.now().strftime("%Y-%m")
@@ -332,8 +346,6 @@ def report_m3(request, sl):
 
 
 @provider("report_m4")
-
-
 def report_m4(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -366,8 +378,6 @@ def report_m4(request, sl):
 
 
 @provider("report_m5")
-
-
 def report_m5(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -404,8 +414,6 @@ def report_m5(request, sl):
 
 
 @provider("report_c1")
-
-
 def report_c1(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -446,8 +454,6 @@ def report_c1(request, sl):
 
 
 @provider("report_c2")
-
-
 def report_c2(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     docs = (IssuedDocument.objects.filter(enrollment__in=enrollments)
@@ -466,8 +472,6 @@ def report_c2(request, sl):
 
 
 @provider("report_c3")
-
-
 def report_c3(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -508,8 +512,6 @@ def report_c3(request, sl):
 
 
 @provider("report_l1")
-
-
 def report_l1(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -563,8 +565,6 @@ def report_l1(request, sl):
 
 
 @provider("report_l3")
-
-
 def report_l3(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     docs = (IssuedDocument.objects.filter(enrollment__in=enrollments)
@@ -583,8 +583,6 @@ def report_l3(request, sl):
 
 
 @provider("report_l2")
-
-
 def report_l2(request, sl):
     enrollments, _ = scope_and_filter(request, sl)
     facts = enrich(enrollments, sl["as_of"])
@@ -638,10 +636,8 @@ def report_l2(request, sl):
 
 
 @provider("teacher_gradesheet")
-
-
-def teacher_gradesheet(request, sl, cohort_pk=None):
-    cohort = Cohort.objects.filter(pk=cohort_pk).select_related("program", "teacher").first()
+def teacher_gradesheet(request, sl, pk=None):
+    cohort = Cohort.objects.filter(pk=pk).select_related("program", "teacher").first()
     if cohort is None:
         return {"columns": ("Слушатель",), "rows": [], "note": "поток не найден", "chart": None}
     enrollments, _ = scope_and_filter(request, sl, cohort_pk=cohort.pk)
@@ -687,8 +683,6 @@ def _journal(request, sl):
 
 
 @provider("manager_reports")
-
-
 def manager_reports(request, sl):
     rows = [[log.created_at, log.user.username, log.report_type,
              log.form.title if log.form else form_title_of(log.report_type),
@@ -699,8 +693,6 @@ def manager_reports(request, sl):
 
 
 @provider("admin_report_log")
-
-
 def admin_report_log(request, sl):
     rows = [[log.created_at, log.user.username,
              ROLE_TITLES.get(user_role(log.user), "—"), log.report_type,
@@ -708,3 +700,523 @@ def admin_report_log(request, sl):
             for log in _journal(request, sl)]
     return {"columns": ("Дата/время", "Пользователь", "Роль", "Код формы", "Параметры",
                         "Формат"), "rows": rows, "chart": None}
+
+
+def _group_by_contract(facts):
+    by = {}
+    for row in facts:
+        by.setdefault(row["enrollment"].cohort.contract, []).append(row)
+    return sorted(by.items(), key=lambda kv: kv[0].contract_number)
+
+
+def _programs(group):
+    return "; ".join(sorted({r["enrollment"].cohort.program.title for r in group}))
+
+
+def _issued_count(group):
+    return sum(1 for r in group for d in r["documents"] if d["send_date"])
+
+
+def _period_range(qs, sl, field):
+    if sl.get("date_from"):
+        qs = qs.filter(**{field + "__gte": sl["date_from"]})
+    if sl.get("date_to"):
+        qs = qs.filter(**{field + "__lte": sl["date_to"]})
+    return qs
+
+
+@provider("manager_dashboard")
+def manager_dashboard(request, sl):
+    enrollments, _ = scope_and_filter(request, sl)
+    facts = enrich(enrollments, sl["as_of"])
+    columns = ("Договор", "Заказчик", "Программа", "План", "Зачислено", "На этапах",
+               "Завершили", "%")
+    rows = []
+    for contract, group in _group_by_contract(facts):
+        active = sum(1 for r in group if r["enrollment"].status.name in ACTIVE_STATUSES)
+        completed = sum(1 for r in group if r["enrollment"].status.name == DONE_STATUS)
+        rows.append([contract.contract_number, contract.client.name, _programs(group),
+                     contract.planned_listeners, len(group), active, completed,
+                     _pct(completed, len(group))])
+    return {
+        "columns": columns,
+        "rows": rows,
+        "kpi": [
+            {"label": "Договоров в работе",
+             "value": Contract.objects.filter(status__name="действует").count()},
+            {"label": "Слушателей зачислено",
+             "value": len({r["enrollment"].listener_id for r in facts})},
+            {"label": "Завершили аттестацию", "value": sum(1 for r in facts if "attested" in r["stages"])},
+            {"label": "Документов выдано", "value": _issued_count(facts)},
+        ],
+        "chart": _chart("Распределение слушателей по этапам обучения", "manager_dashboard",
+                        _stage_counts(facts)),
+        "note": "этап - последний зафиксированный на дату отсечения",
+    }
+
+
+@provider("manager_clients")
+def manager_clients(request, sl):
+    qs = CorporateClient.objects.annotate(contract_count=Count("contracts"))
+    if sl["q"]:
+        qs = qs.filter(Q(name__icontains=sl["q"]) | Q(inn__icontains=sl["q"]))
+    rows = [[c.name, c.inn, c.industry, c.contact_person, c.contact_email, c.contract_count]
+            for c in qs.order_by("name")]
+    return {"columns": ("Наименование", "ИНН", "Отрасль", "Контактное лицо", "E-mail",
+                        "Договоров"), "rows": rows, "chart": None}
+
+
+@provider("manager_client_detail")
+def manager_client_detail(request, sl, pk=None):
+    client = CorporateClient.objects.filter(pk=pk).first()
+    if client is None:
+        return {"columns": ("Договор",), "rows": [], "chart": None, "note": "заказчик не найден"}
+    enrollments, _ = scope_and_filter(request, sl)
+    facts = [r for r in enrich(enrollments, sl["as_of"])
+             if r["enrollment"].cohort.contract.client_id == client.id]
+    columns = ("Договор", "Программа", "Срок", "План", "Зачислено", "Завершили", "Документы")
+    rows = []
+    for contract, group in _group_by_contract(facts):
+        rows.append([contract.contract_number, _programs(group),
+                     "%s – %s" % (_fmt(contract.start_date), _fmt(contract.end_date)),
+                     contract.planned_listeners, len(group),
+                     sum(1 for r in group if r["enrollment"].status.name == DONE_STATUS),
+                     _issued_count(group)])
+    return {
+        "columns": columns,
+        "rows": rows,
+        "chart": None,
+        "fields": [
+            ("Наименование", client.name),
+            ("ИНН / КПП", "%s / %s" % (client.inn, client.kpp or "—")),
+            ("Отрасль", client.industry),
+            ("Юридический адрес", client.legal_address),
+            ("Контактное лицо", "%s, %s" % (client.contact_person, client.contact_email)),
+            ("Договоров", client.contracts.count()),
+            ("В системе с", client.reg_date),
+        ],
+        "note": "реквизиты организации, её договоры и контингент сотрудников",
+    }
+
+
+@provider("manager_contracts")
+def manager_contracts(request, sl):
+    qs = Contract.objects.select_related("client", "status").prefetch_related("cohorts__program")
+    if sl["client"]:
+        qs = qs.filter(client__name=sl["client"])
+    if sl["program"]:
+        qs = qs.filter(cohorts__program__code=sl["program"]).distinct()
+    if sl["date_from"]:
+        qs = qs.filter(end_date__gte=sl["date_from"], start_date__lte=sl["date_to"] or sl["date_from"])
+    columns = ("Номер", "Заказчик", "Программа", "Дата начала", "Дата окончания",
+               "План слушателей", "Сумма", "Статус", "Файл")
+    rows = []
+    for contract in qs.order_by("-sign_date"):
+        codes = sorted({c.program.code for c in contract.cohorts.all()})
+        rows.append([contract.contract_number, contract.client.name,
+                     "; ".join(codes) or "потоки не назначены", contract.start_date,
+                     contract.end_date, contract.planned_listeners,
+                     float(contract.total_amount), contract.status.name,
+                     contract.contract_file or None])
+    return {"columns": columns, "rows": rows, "chart": None}
+
+
+@provider("manager_contract_detail")
+def manager_contract_detail(request, sl, pk=None):
+    contract = Contract.objects.select_related("client", "status").filter(pk=pk).first()
+    if contract is None:
+        return {"columns": ("Поток",), "rows": [], "chart": None, "note": "договор не найден"}
+    enrollments, _ = scope_and_filter(request, sl)
+    facts = [r for r in enrich(enrollments, sl["as_of"])
+             if r["enrollment"].cohort.contract_id == contract.id]
+    by_cohort = {}
+    for row in facts:
+        by_cohort.setdefault(row["enrollment"].cohort, []).append(row)
+    columns = ("Поток", "Программа", "Сроки", "План", "Факт", "Завершили", "Документы",
+               "Отставание")
+    rows = []
+    for cohort, group in sorted(by_cohort.items(), key=lambda kv: kv[0].name):
+        rows.append([cohort.name, cohort.program.title,
+                     "%s – %s" % (_fmt(cohort.start_date), _fmt(cohort.end_date)),
+                     cohort.planned_listeners, len(group),
+                     sum(1 for r in group if r["enrollment"].status.name == DONE_STATUS),
+                     _issued_count(group), sum(1 for r in group if r["lagging"])])
+    enrolled = len(facts)
+    completed = sum(1 for r in facts if r["enrollment"].status.name == DONE_STATUS)
+    return {
+        "columns": columns,
+        "rows": rows,
+        "kpi": [
+            {"label": "План / факт набора",
+             "value": "%d / %d" % (contract.planned_listeners, enrolled)},
+            {"label": "Завершаемость", "value": "%s%%" % _pct(completed, enrolled)},
+            {"label": "Отстающих", "value": sum(1 for r in facts if r["lagging"])},
+            {"label": "Документов выдано", "value": _issued_count(facts)},
+        ],
+        "chart": _chart("Распределение слушателей договора по этапам", "manager_contract_detail",
+                        _stage_counts(facts)),
+        "fields": [
+            ("Договор", contract.contract_number),
+            ("Заказчик", contract.client.name),
+            ("Подписан", contract.sign_date),
+            ("Срок действия", "%s – %s" % (_fmt(contract.start_date), _fmt(contract.end_date))),
+            ("Сумма", float(contract.total_amount)),
+            ("Статус", contract.status.name),
+            ("Примечание", contract.notes or None),
+        ],
+        "note": "договор как разрез отчётности: счета и оплаты в системе не ведутся",
+    }
+
+
+@provider("manager_cohorts")
+def manager_cohorts(request, sl):
+    qs = Cohort.objects.select_related("program", "contract", "teacher", "status")
+    if sl["contract"]:
+        qs = qs.filter(contract__contract_number=sl["contract"])
+    if sl["program"]:
+        qs = qs.filter(program__code=sl["program"])
+    if sl["cohort"]:
+        qs = qs.filter(name=sl["cohort"])
+    counts = dict(Enrollment.objects.values_list("cohort_id").annotate(n=Count("id")))
+    columns = ("Поток", "Договор", "Программа", "Преподаватель", "Начало", "Окончание",
+               "План", "Факт", "Статус")
+    rows = [[c.name, c.contract.contract_number, c.program.title,
+             c.teacher.full_name if c.teacher else "не назначен",
+             c.start_date, c.end_date, c.planned_listeners, counts.get(c.id, 0),
+             c.status.name] for c in qs.order_by("name")]
+    return {"columns": columns, "rows": rows, "chart": None}
+
+
+@provider("manager_cohort_detail")
+def manager_cohort_detail(request, sl, pk=None):
+    cohort = Cohort.objects.select_related("program", "contract").filter(pk=pk).first()
+    if cohort is None:
+        return {"columns": ("Слушатель",), "rows": [], "chart": None, "note": "поток не найден"}
+    enrollments, _ = scope_and_filter(request, sl, cohort_pk=cohort.id)
+    facts = enrich(enrollments, sl["as_of"])
+    columns = ("Слушатель", "Должность", "Текущий этап", "Модулей пройдено",
+               "Последнее событие", "Аттестация", "Документ")
+    rows = []
+    for row in facts:
+        e = row["enrollment"]
+        rows.append([e.listener.full_name, e.listener.position, row["stage_label"],
+                     "%d из %d" % (row["modules_passed"], row["modules_total"]),
+                     row["last_event"],
+                     "зачтена" if "attested" in row["stages"] else "не зачтена",
+                     ", ".join(d["doc_number"] for d in row["documents"]) or None])
+    return {
+        "columns": columns,
+        "rows": rows,
+        "chart": _chart("Этапы обучения потока", "manager_cohort_detail", _stage_counts(facts)),
+        "fields": [
+            ("Поток", cohort.name),
+            ("Программа", cohort.program.title),
+            ("Договор", cohort.contract.contract_number),
+            ("Сроки", "%s – %s" % (_fmt(cohort.start_date), _fmt(cohort.end_date))),
+            ("План / факт", "%d / %d" % (cohort.planned_listeners, len(facts))),
+        ],
+        "note": "состав потока и движение по этапам на дату отсечения",
+    }
+
+
+@provider("manager_imports")
+def manager_imports(request, sl):
+    names = dict(Cohort.objects.values_list("id", "name"))
+    rows = [[b.created_at, b.file_name, names.get(b.cohort_id, "поток удалён"),
+             b.user.username, b.total_rows, b.ok_rows, b.error_rows]
+            for b in ImportBatch.objects.select_related("user").order_by("-created_at")]
+    return {"columns": ("Дата", "Файл", "Поток", "Пользователь", "Строк всего", "Корректно",
+                        "Ошибки"), "rows": rows, "chart": None}
+
+
+@provider("manager_assignments")
+def manager_assignments(request, sl):
+    qs = TeachingAssignment.objects.select_related("teacher", "cohort__program", "module")
+    if sl["teacher"]:
+        qs = qs.filter(teacher__full_name=sl["teacher"])
+    if sl["cohort"]:
+        qs = qs.filter(cohort__name=sl["cohort"])
+    if sl["program"]:
+        qs = qs.filter(cohort__program__code=sl["program"])
+    period = sl["period"] if re.fullmatch(r"\d{4}-\d{2}", sl["period"] or "") else None
+    if period:
+        qs = qs.filter(Q(period=period) | Q(period__isnull=True))
+    columns = ("Преподаватель", "Поток", "Модуль", "Период", "Часы план", "Часы факт")
+    rows = [[a.teacher.full_name, a.cohort.name, a.module.title if a.module else "весь поток",
+             a.period or "без периода", a.planned_hours, a.fact_hours]
+            for a in qs.order_by("teacher__full_name", "cohort__name")]
+    return {"columns": columns, "rows": rows, "chart": None,
+            "note": "строки назначений - источник показателей формы Р-М3"}
+
+
+@provider("client_dashboard")
+def client_dashboard(request, sl):
+    enrollments, _ = scope_and_filter(request, sl)
+    facts = enrich(enrollments, sl["as_of"])
+    columns = ("Договор", "Программа", "Срок", "Слушателей", "На этапе", "Завершили",
+               "Документы")
+    rows = []
+    for contract, group in _group_by_contract(facts):
+        rows.append([contract.contract_number, _programs(group),
+                     "%s – %s" % (_fmt(contract.start_date), _fmt(contract.end_date)),
+                     len(group),
+                     sum(1 for r in group if r["enrollment"].status.name in ACTIVE_STATUSES),
+                     sum(1 for r in group if r["enrollment"].status.name == DONE_STATUS),
+                     _issued_count(group)])
+    return {
+        "columns": columns,
+        "rows": rows,
+        "kpi": [
+            {"label": "Договоров", "value": len({r["enrollment"].cohort.contract_id for r in facts})},
+            {"label": "Сотрудников обучается",
+             "value": sum(1 for r in facts if r["enrollment"].status.name in ACTIVE_STATUSES)},
+            {"label": "Завершили",
+             "value": sum(1 for r in facts if r["enrollment"].status.name == DONE_STATUS)},
+            {"label": "Документов выдано", "value": _issued_count(facts)},
+        ],
+        "chart": _chart("Этапы обучения сотрудников организации", "client_dashboard",
+                        _stage_counts(facts)),
+        "note": "видны данные только своей организации",
+    }
+
+
+@provider("client_contract_detail")
+def client_contract_detail(request, sl, pk=None):
+    contract = Contract.objects.select_related("client").filter(pk=pk).first()
+    if contract is None:
+        return {"columns": ("Поток",), "rows": [], "chart": None, "note": "договор не найден"}
+    enrollments, _ = scope_and_filter(request, sl)
+    facts = [r for r in enrich(enrollments, sl["as_of"])
+             if r["enrollment"].cohort.contract_id == contract.id]
+    by_cohort = {}
+    for row in facts:
+        by_cohort.setdefault(row["enrollment"].cohort, []).append(row)
+    columns = ("Поток", "Программа", "Сроки", "Слушателей", "Завершили", "Документы")
+    rows = [[cohort.name, cohort.program.title,
+             "%s – %s" % (_fmt(cohort.start_date), _fmt(cohort.end_date)), len(group),
+             sum(1 for r in group if r["enrollment"].status.name == DONE_STATUS),
+             _issued_count(group)]
+            for cohort, group in sorted(by_cohort.items(), key=lambda kv: kv[0].name)]
+    return {
+        "columns": columns, "rows": rows, "chart": None,
+        "fields": [
+            ("Договор", contract.contract_number),
+            ("Заказчик", contract.client.name),
+            ("Срок действия", "%s – %s" % (_fmt(contract.start_date), _fmt(contract.end_date))),
+            ("План слушателей", contract.planned_listeners),
+            ("Зачислено сотрудников", len(facts)),
+        ],
+        "note": "состав потоков и контингента по договору организации",
+    }
+
+
+@provider("listener_home")
+def listener_home(request, sl):
+    enrollments, _ = scope_and_filter(request, sl)
+    facts = enrich(enrollments, sl["as_of"])
+    columns = ("Контрольный срок", "Событие", "Статус")
+    rows = []
+    for row in facts:
+        e = row["enrollment"]
+        cohort = e.cohort
+        modules = list(cohort.program.modules.order_by("seq_num")) or [None]
+        rows.append([cohort.end_date,
+                     "Окончание потока «%s» (%s)" % (cohort.name, cohort.program.title),
+                     "завершено" if e.status.name == DONE_STATUS else e.status.name])
+        span = max((cohort.end_date - cohort.start_date).days, 1)
+        for m in modules:
+            if m is None:
+                continue
+            res = row["module_results"].get(m.pk)
+            if res and res["status__name"] == "зачтено":
+                continue
+            due = cohort.start_date + timedelta(days=span * m.seq_num // max(len(modules), 1))
+            rows.append([due, "Модуль %d: %s" % (m.seq_num, m.title),
+                         "просрочен" if due < sl["as_of"] else "планируется"])
+        for d in row["documents"]:
+            rows.append([d["send_date"] or d["issue_date"],
+                         "Документ %s (%s)" % (d["doc_number"], d["doc_type"]),
+                         "выдан" if d["send_date"] else "оформлен, ожидает выдачи"])
+    rows.sort(key=lambda r: (r[0] is None, r[0]))
+    passed = sum(r["modules_passed"] for r in facts)
+    total = sum(r["modules_total"] for r in facts)
+    active = [r for r in facts if r["enrollment"].status.name in ACTIVE_STATUSES]
+    until = None
+    if active:
+        nearest = min(active, key=lambda r: r["enrollment"].cohort.end_date)
+        until = (nearest["enrollment"].cohort.end_date - sl["as_of"]).days
+    return {
+        "columns": columns,
+        "rows": rows[:12],
+        "kpi": [
+            {"label": "Текущий этап", "value": facts[-1]["stage_label"] if facts else None},
+            {"label": "Модулей пройдено", "value": passed if facts else None},
+            {"label": "Осталось модулей", "value": total - passed if facts else None},
+            {"label": "До окончания потока", "value": "%d дн." % until if until is not None else None},
+        ],
+        "chart": None,
+        "note": "контрольные сроки модулей распределены равномерно по срокам потока",
+    }
+
+
+@provider("listener_enrollments")
+def listener_enrollments(request, sl):
+    enrollments, _ = scope_and_filter(request, sl)
+    rows = [[e.cohort.program.title, e.cohort.name, e.cohort.contract.contract_number,
+             e.enroll_date, e.status.name]
+            for e in sorted(enrollments, key=lambda e: (e.cohort.name, e.enroll_date))]
+    return {"columns": ("Программа", "Поток", "Договор", "Дата зачисления", "Статус"),
+            "rows": rows, "chart": None}
+
+
+@provider("teacher_home")
+def teacher_home(request, sl):
+    teacher = teacher_of(request.user)
+    qs = Cohort.objects.filter(teacher_id=teacher.id).select_related("program", "contract") \
+        if teacher else Cohort.objects.none()
+    if sl["cohort"]:
+        qs = qs.filter(name=sl["cohort"])
+    facts = enrich(list(scope_and_filter(request, sl)[0]), sl["as_of"])
+    per_cohort = {}
+    for row in facts:
+        per_cohort.setdefault(row["enrollment"].cohort_id, []).append(row)
+    columns = ("Поток", "Программа", "Договор", "Сроки", "Слушателей", "Не закрыто модулей")
+    rows = []
+    for cohort in qs.order_by("name"):
+        group = per_cohort.get(cohort.id, [])
+        rows.append([cohort.name, cohort.program.title, cohort.contract.contract_number,
+                     "%s – %s" % (_fmt(cohort.start_date), _fmt(cohort.end_date)), len(group),
+                     sum(r["modules_total"] - r["modules_passed"] for r in group)])
+    return {"columns": columns, "rows": rows, "chart": None}
+
+
+@provider("teacher_cohort")
+def teacher_cohort(request, sl, pk=None):
+    cohort = Cohort.objects.filter(pk=pk).select_related("program").first()
+    if cohort is None:
+        return {"columns": ("Слушатель",), "rows": [], "chart": None, "note": "поток не найден"}
+    enrollments, _ = scope_and_filter(request, sl, cohort_pk=cohort.id)
+    facts = enrich(enrollments, sl["as_of"])
+    columns = ("Слушатель", "Должность", "E-mail", "Текущий этап", "Заданий проверено")
+    rows = [[r["enrollment"].listener.full_name, r["enrollment"].listener.position,
+             r["enrollment"].listener.email, r["stage_label"], len(r["results"])] for r in facts]
+    return {"columns": columns, "rows": rows, "chart": None,
+            "note": "контингент своего потока"}
+
+
+@provider("teacher_results")
+def teacher_results(request, sl, pk=None):
+    cohort = Cohort.objects.filter(pk=pk).select_related("program").first()
+    if cohort is None:
+        return {"columns": ("Слушатель",), "rows": [], "chart": None, "note": "поток не найден"}
+    enrollments, _ = scope_and_filter(request, sl, cohort_pk=cohort.id)
+    facts = enrich(enrollments, sl["as_of"])
+    modules = list(cohort.program.modules.order_by("seq_num"))
+    columns = ("Слушатель", "Модуль", "Оценка", "Посещаемость", "Дата сдачи")
+    rows = []
+    for row in facts:
+        for m in modules:
+            res = row["module_results"].get(m.pk)
+            rows.append([row["enrollment"].listener.full_name,
+                         "%d. %s" % (m.seq_num, m.title),
+                         res["grade"] if res else None,
+                         res["attendance"] if res else None,
+                         res["completion_date"] if res else None])
+    return {"columns": columns, "rows": rows, "chart": None,
+            "note": "показана последняя попытка по каждому модулю"}
+
+
+@provider("teacher_exam")
+def teacher_exam(request, sl, pk=None):
+    cohort = Cohort.objects.filter(pk=pk).select_related("program").first()
+    if cohort is None:
+        return {"columns": ("Слушатель",), "rows": [], "chart": None, "note": "поток не найден"}
+    enrollments, _ = scope_and_filter(request, sl, cohort_pk=cohort.id)
+    facts = enrich(enrollments, sl["as_of"])
+    exam = cohort.program.modules.filter(title__iexact="итоговая аттестация").first()
+    columns = ("Слушатель", "Балл", "Попытка", "Дата", "Зачтено")
+    rows = []
+    for row in facts:
+        res = row["module_results"].get(exam.id) if exam else None
+        attempts = [r["attempt"] for r in row["results"]]
+        rows.append([row["enrollment"].listener.full_name,
+                     res["grade"] if res else row["avg_grade"],
+                     res["attempt"] if res else (max(attempts) if attempts else None),
+                     res["completion_date"] if res else row["attest_date"],
+                     "да" if "attested" in row["stages"] else "нет"])
+    return {"columns": columns, "rows": rows, "chart": None,
+            "note": "пересдача оформляется новой строкой попытки"}
+
+
+@provider("teacher_history")
+def teacher_history(request, sl):
+    teacher = teacher_of(request.user)
+    qs = (LearningResult.objects
+          .filter(enrollment__cohort__teacher_id=teacher.id)
+          .select_related("enrollment__listener", "enrollment__cohort", "module")
+          .order_by("-completion_date", "enrollment__cohort__name")) if teacher \
+        else LearningResult.objects.none()
+    if sl["cohort"]:
+        qs = qs.filter(enrollment__cohort__name=sl["cohort"])
+    qs = _period_range(qs, sl, "completion_date")
+    columns = ("Дата ввода", "Поток", "Модуль", "Слушатель", "Оценка", "Попытка")
+    rows = [[r.completion_date, r.enrollment.cohort.name,
+             "%d. %s" % (r.module.seq_num, r.module.title),
+             r.enrollment.listener.full_name, r.grade, r.attempt] for r in qs]
+    return {"columns": columns, "rows": rows, "chart": None}
+
+
+@provider("admin_users")
+def admin_users(request, sl):
+    from django.contrib.auth.models import User
+
+    qs = User.objects.select_related("profile__client", "profile__listener").prefetch_related("groups")
+    columns = ("ФИО", "E-mail", "Роль", "Организация", "Создан", "Активен")
+    rows = []
+    for u in qs.order_by("username"):
+        role_title = ROLE_TITLES.get(user_role(u), "без роли")
+        if sl["role"] and sl["role"] != role_title:
+            continue
+        org = None
+        profile = getattr(u, "profile", None)
+        if profile is not None:
+            org = profile.client.name if profile.client_id else (
+                profile.listener.client.name if profile.listener_id else None)
+        rows.append([u.first_name or u.username, u.email or None, role_title, org,
+                     u.date_joined, u.is_active])
+    return {"columns": columns, "rows": rows, "chart": None}
+
+
+@provider("admin_reference")
+def admin_reference(request, sl):
+    used = {}
+    for model in (Contract, Cohort, Enrollment, LearningResult, IssuedDocument, Program):
+        for sid in model.objects.values_list("status_id", flat=True):
+            used[sid] = used.get(sid, 0) + 1
+    qs = Status.objects.order_by("entity_type", "id")
+    if sl["entity_type"]:
+        qs = qs.filter(entity_type=sl["entity_type"])
+    seq = {}
+    columns = ("Тип объекта", "Наименование", "Порядок", "Используется")
+    rows = []
+    for st in qs:
+        seq[st.entity_type] = seq.get(st.entity_type, 0) + 1
+        rows.append([st.get_entity_type_display(), st.name, seq[st.entity_type],
+                     "да (%d)" % used[st.id] if used.get(st.id) else "нет"])
+    return {"columns": columns, "rows": rows, "chart": None}
+
+
+@provider("admin_forms")
+def admin_forms(request, sl):
+    columns = ("Код", "Наименование", "Роль-потребитель", "Периодичность", "Форматы", "Активна")
+    rows = [[f.form_code, f.title, f.get_role_code_display(), f.periodicity, f.formats,
+             f.is_active] for f in ReportForm.objects.order_by("form_code")]
+    return {"columns": columns, "rows": rows, "chart": None}
+
+
+@provider("admin_news")
+def admin_news(request, sl):
+    columns = ("Заголовок", "Раздел", "Дата публикации", "Опубликована")
+    rows = [[n.title, "Новости ИДО", n.published_at, n.is_published]
+            for n in News.objects.order_by("-published_at")]
+    return {"columns": columns, "rows": rows, "chart": None}

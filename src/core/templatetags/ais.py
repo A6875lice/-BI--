@@ -7,8 +7,6 @@ register = template.Library()
 
 
 @register.filter(name="display_cell")
-
-
 def display_cell(value):
     if value is None or value == "":
         return "—"
@@ -24,7 +22,5 @@ def display_cell(value):
 
 
 @register.filter(name="cell_numeral")
-
-
 def cell_numeral(value):
     return isinstance(value, (int, float, Decimal)) and not isinstance(value, bool)

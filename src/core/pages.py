@@ -16,6 +16,7 @@ from contracts.models import Contract, CorporateClient
 from training.models import Cohort, IssuedDocument, Teacher
 
 from .registry import BY_KEY, ROLE_TITLES, menu_of_role, user_role
+from .records import build_form, can_create
 from .templatetags.ais import display_cell
 
 FILTER_CHOICES = {
@@ -63,14 +64,12 @@ def _filters(spec, sl):
 
 
 @role_view
-
-
 def page(request, spec, pk=None):
     sl = parse_slice(request)
     provider = PROVIDERS.get(spec["key"])
     data = None
     if provider:
-        data = (provider(request, sl, cohort_pk=pk) if spec["key"] in PK_PAGES
+        data = (provider(request, sl, pk=pk) if spec["key"] in PK_PAGES
                 else provider(request, sl))
     export_formats = [f for f in ("xlsx", "docx") if data and f in spec["formats"]]
     can_export = bool(export_formats)
@@ -109,7 +108,21 @@ def page(request, spec, pk=None):
 
     params = request.GET.copy()
     params.pop("export", None)
+    params.pop("create", None)
     base = ("%s&" % params.urlencode() if params else "")
+    creating = bool(request.GET.get("create"))
+
+    create_form = None
+    key = spec["key"]
+    if can_create(key):
+        if request.method == "POST" and request.POST.get("action") == "create":
+            create_form = build_form(key, request, data=request.POST)
+            if create_form.is_valid():
+                obj = create_form.save()
+                messages.success(request, "Запись добавлена: %s" % obj)
+                return redirect(request.path)
+        elif creating:
+            create_form = build_form(key, request)
 
     context = {
         "spec": spec,
@@ -127,6 +140,11 @@ def page(request, spec, pk=None):
         "note_label": "Примечание" if data else "Контур экрана",
         "extra": spec["extra"],
         "object_pk": pk,
+        "detail_fields": (data.get("fields") if data else None) or [],
+        "can_create": can_create(key),
+        "create_form": create_form,
+        "show_create": create_form is not None,
+        "create_href": "%s?%screate=1" % (request.path, base),
         "chart": chart,
         "menu": menu_of_role(spec["role"]),
         "section_name": ROLE_TITLES[spec["role"]],

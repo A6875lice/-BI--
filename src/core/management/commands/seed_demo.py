@@ -9,10 +9,11 @@ from accounts.models import UserProfile
 from bi.models import ReportForm
 from catalog.models import Module, Program
 from contracts.models import Contract, CorporateClient
-from core.models import Status
+from core.models import CorporateRequest, Status
 from training.models import (
     Cohort,
     Enrollment,
+    ImportBatch,
     IssuedDocument,
     LearningResult,
     Listener,
@@ -125,6 +126,19 @@ REPORT_FORMS = [
     ("Р-Л3", "Мои документы о квалификации", "listener", "в любой момент", "экран, .xlsx"),
 ]
 
+IMPORT_BATCHES = [
+    ("штат_ОптТорг_осень.xlsx", 0, 6, 6, 0, "проверка пройдена"),
+    ("штат_Север_лето.xlsx", 2, 5, 4, 1,
+     "строка 3: e-mail без символа @; строка 5: дата рождения не в формате ДД.ММ.ГГГГ"),
+]
+
+REQUESTS = [
+    ("ООО «Ромашка»", "7704567890", "Гаврилова М.Н.", "romashka@example.ru",
+     "+7 495 000-03-03", "ПК-БУХ-72", "три бухгалтера, старт с февраля", False),
+    ("АО «Горизонт»", "7705678901", "Тарасов П.И.", "gorizont@example.ru",
+     "", "ПП-ЗАКУП-510", "отдел закупок, список приложен к заявке", True),
+]
+
 
 class Command(BaseCommand):
     help = "Заполняет таблицы демонстрационными данными (контрольные запросы п. 2.5.4)."
@@ -142,10 +156,12 @@ class Command(BaseCommand):
                              list(Teacher.objects.order_by("id")),
                              list(Listener.objects.order_by("id")))
             self._seed_report_forms()
+            self._seed_batches_and_requests()
             return
         if opts["force"]:
             for model in (IssuedDocument, LearningResult, ProgressEvent, Enrollment,
-                          TeachingAssignment, Cohort, Listener, Contract, CorporateClient, Teacher):
+                          TeachingAssignment, Cohort, Listener, Contract, CorporateClient, Teacher,
+                          ImportBatch, CorporateRequest):
                 model.objects.all().delete()
             UserProfile.objects.all().delete()
             if connection.vendor == "sqlite":
@@ -228,6 +244,7 @@ class Command(BaseCommand):
 
         profiles = self._bind_users(clients, teachers, listeners)
         forms = self._seed_report_forms()
+        extra = self._seed_batches_and_requests()
 
         counts = {
             "corporate_clients": CorporateClient.objects.count(),
@@ -242,6 +259,8 @@ class Command(BaseCommand):
             "issued_documents": IssuedDocument.objects.count(),
             "user_profiles": UserProfile.objects.count(),
             "report_forms": ReportForm.objects.count(),
+            "import_batches": ImportBatch.objects.count(),
+            "corporate_requests": CorporateRequest.objects.count(),
         }
         self.stdout.write("Загружено: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
         self.stdout.write("Всего записей: %d" % sum(counts.values()))
@@ -276,3 +295,29 @@ class Command(BaseCommand):
                           "formats": formats},
             )
         return ReportForm.objects.count()
+
+    def _seed_batches_and_requests(self):
+        from django.contrib.auth.models import User
+
+        manager = User.objects.filter(username="manager@muiv.ru").first()
+        cohort_ids = list(Cohort.objects.order_by("id").values_list("id", flat=True))
+        if manager and cohort_ids:
+            for file_name, cohort_idx, total, ok, errors, report in IMPORT_BATCHES:
+                if cohort_idx >= len(cohort_ids):
+                    continue
+                ImportBatch.objects.get_or_create(
+                    file_name=file_name,
+                    defaults={"cohort_id": cohort_ids[cohort_idx], "user": manager,
+                              "total_rows": total, "ok_rows": ok, "error_rows": errors,
+                              "report": report},
+                )
+        for org, inn, person, email, phone, program, comment, processed in REQUESTS:
+            prog = Program.objects.filter(code=program).first()
+            if prog is None:
+                continue
+            CorporateRequest.objects.get_or_create(
+                organization=org, inn=inn,
+                defaults={"contact_person": person, "email": email, "phone": phone,
+                          "program": prog, "comment": comment, "is_processed": processed},
+            )
+        return ImportBatch.objects.count() + CorporateRequest.objects.count()
